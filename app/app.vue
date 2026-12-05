@@ -13,6 +13,8 @@ const game = shallowRef(createMatch({
   ...props.matchSetup,
   onBounce: frequency => audio.withContext(context => playChime(context, frequency)),
 }))
+const threatened = computed(() => [...new Set(game.value.wave.active.flatMap(enemy => enemy.target ?? []))])
+const jammed = computed(() => game.value.bumpers.filter(bumper => bumper.jammed).map(bumper => bumper.name))
 const frame = ref(0)
 const camera = new PerspectiveCamera(38, 16 / 9, 0.1, 100)
 camera.position.set(0, 22, 14.5)
@@ -110,6 +112,8 @@ onBeforeUnmount(() => {
         </template>
         <div v-else aria-label="Wave progress"><dt>Wave {{ game.waveNumber }}</dt><dd>{{ game.wave.resolved }} / {{ game.wave.total }}</dd></div>
         <div aria-label="Multiball meter"><dt>Multiball meter</dt><dd>{{ game.meter }} / {{ game.capacity }}</dd></div>
+        <div v-if="threatened.length" aria-label="Web incoming"><dt>Web incoming</dt><dd>{{ threatened.join(' · ') }}</dd></div>
+        <div v-if="jammed.length" aria-label="Jammed Cannon"><dt>Jammed Cannon</dt><dd>{{ jammed.join(' · ') }}</dd></div>
       </dl>
       <div class="table-readout">
         <output v-if="game.phase === 'relaunch'">Relaunch · {{ game.relaunchSide === -1 ? 'Left' : 'Right' }} · {{ Math.ceil(game.relaunchSeconds) }}s</output>

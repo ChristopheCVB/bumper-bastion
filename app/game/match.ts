@@ -204,6 +204,7 @@ export function createMatch(setup: MatchSetup = {}) {
     ball.vz -= (2 * normalSpeed - 1.2) * nz
     if (ball.bumperContacts.has(bumper)) return
     ball.bumperContacts.add(bumper)
+    const restored = bumper.jammed
     bumper.jammed = false
     if (armed()) startMultiball(ball)
     setup.onBounce?.(330 * 2 ** (Math.min(ball.bounces, 8) / 5))
@@ -211,7 +212,8 @@ export function createMatch(setup: MatchSetup = {}) {
     const previousTier = bumper.tier
     cannons.impact(bumper)
     if (bumper.tier > previousTier) hitStopTicks = Math.round(0.025 / stepSeconds)
-    status = bumper.tier > previousTier ? bumper.name + ' · Tier ' + bumper.tier : bumper.name + ' rebound'
+    status = restored ? bumper.name + ' Cannon restored' : bumper.name + ' rebound'
+    if (bumper.tier > previousTier) status = (restored ? status : bumper.name) + ' · Tier ' + bumper.tier
   }
 
   function hitEnemy(ball: Ball, enemy: Enemy) {

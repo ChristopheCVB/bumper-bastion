@@ -119,6 +119,16 @@ onBeforeUnmount(() => faceplates.value.forEach(texture => texture.dispose()))
         <TresMeshStandardMaterial color="#ffca8c" :metalness="0.45" :roughness="0.32" />
       </TresMesh>
     </TresGroup>
+    <TresGroup v-if="bumper.jammed || game.wave.active.some(enemy => enemy.target === bumper.name)">
+      <TresMesh :position="[0, 0.1, 0]" :rotation="[-Math.PI / 2, 0, 0]">
+        <TresRingGeometry :args="[bumper.radius + 0.06, bumper.radius + 0.2, 8]" />
+        <TresMeshBasicMaterial :color="bumper.jammed ? '#e99eff' : '#9873a4'" />
+      </TresMesh>
+      <TresMesh v-for="angle in (bumper.jammed ? [0, 1.05, 2.1] : [])" :key="angle" :position="[0, 0.83, 0]" :rotation="[0, angle, 0]">
+        <TresBoxGeometry :args="[bumper.radius * 2.2, 0.05, 0.07]" />
+        <TresMeshBasicMaterial color="#f0acff" />
+      </TresMesh>
+    </TresGroup>
     <TresMesh v-if="game.armed" :position="[0, 0.08, 0]" :rotation="[-Math.PI / 2, 0, 0]">
       <TresRingGeometry :args="[bumper.radius + 0.17, bumper.radius + 0.28, 40]" />
       <TresMeshBasicMaterial color="#83ffe0" />
@@ -226,7 +236,11 @@ onBeforeUnmount(() => faceplates.value.forEach(texture => texture.dispose()))
   </TresGroup>
 
   <TresGroup v-for="enemy in game.wave.active" :key="'swarmer' + enemy.id" :position="[enemy.x, 0.2, enemy.z]">
-    <TresMesh :scale="[0.84, 0.65, 1.05]">
+    <TresMesh v-if="enemy.role === 'Web-Sapper'" :position="[0, 0.11, 0]">
+      <TresOctahedronGeometry :args="[0.4]" />
+      <TresMeshStandardMaterial color="#d079f8" emissive="#9824bc" :emissive-intensity="0.5" />
+    </TresMesh>
+    <TresMesh v-else :scale="[0.84, 0.65, 1.05]">
       <TresIcosahedronGeometry :args="[swarmerRadius, 0]" />
       <TresMeshStandardMaterial :color="enemy.hp < 1 ? '#ffa078' : '#c54946'" :roughness="0.5" />
     </TresMesh>
