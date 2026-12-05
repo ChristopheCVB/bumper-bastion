@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { openings, type Opening } from '~/game/formations-prototype'
 
-const variants: Opening[] = ['sapper', 'shield', 'together']
+const variants: Opening[] = ['sapper', 'harder', 'shield', 'together']
 const route = useRoute()
 const variant = computed(() => variants.find(v => v === route.query.variant) ?? 'sapper')
 const label = computed(() => openings[variant.value])

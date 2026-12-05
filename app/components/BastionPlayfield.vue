@@ -11,6 +11,7 @@ const aimDots = computed(() => {
   return props.game.aimDots()
 })
 const bankLength = Math.SQRT2 * (table.bottom - bankStartZ)
+const pipSpacing = Math.min(0.4, 8.8 / props.game.wave.total)
 const thresholds = props.game.thresholds
 const maxHits = thresholds[2]
 const faceplates = shallowRef<CanvasTexture[]>([])
@@ -76,12 +77,12 @@ onBeforeUnmount(() => faceplates.value.forEach(texture => texture.dispose()))
       <TresMeshBasicMaterial :color="side === -1 ? '#6fe9d4' : '#f6b575'" />
     </TresMesh>
   </TresGroup>
-  <TresMesh :position="[3.78, 0.48, 1.4 - (game.wave.total + 1) * 0.2]">
-    <TresBoxGeometry :args="[0.34, 0.06, game.wave.total * 0.4 + 0.10]" />
+  <TresMesh :position="[3.78, 0.48, 1.4 - (game.wave.total + 1) * pipSpacing / 2]">
+    <TresBoxGeometry :args="[0.34, 0.06, game.wave.total * pipSpacing + 0.10]" />
     <TresMeshBasicMaterial color="#182522" />
   </TresMesh>
-  <TresMesh v-for="pip in game.wave.total" :key="'wave' + pip" :position="[3.78, 0.53, 1.4 - pip * 0.4]">
-    <TresBoxGeometry :args="[0.26, 0.035, 0.27]" />
+  <TresMesh v-for="pip in game.wave.total" :key="'wave' + pip" :position="[3.78, 0.53, 1.4 - pip * pipSpacing]">
+    <TresBoxGeometry :args="[0.26, 0.035, pipSpacing * 0.68]" />
     <TresMeshBasicMaterial :color="pip <= game.wave.resolved ? '#82ffda' : '#50615a'" />
   </TresMesh>
   <TresMesh :position="[0, 0.14, -7.76]">
