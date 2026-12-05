@@ -3,7 +3,7 @@ export const swarmerRadius = 0.31
 type EnemyRole = 'Swarmer' | 'Web-Sapper' | 'Shieldbearer'
 type CannonLane = 'West' | 'East'
 export type Arrival = { x: number, z: number, arrives?: number, role?: EnemyRole, target?: CannonLane }
-export type Enemy = { id: number, x: number, z: number, hp: number, vx: number, vz: number, role: EnemyRole, target?: CannonLane }
+export type Enemy = { id: number, x: number, z: number, hp: number, vx: number, vz: number, role: EnemyRole, armored: boolean, target?: CannonLane }
 
 const openingRoutes = [
   { x: 0, z: -3.3 }, { x: 0, z: -4.1 }, { x: 0, z: -4.9 },
@@ -24,7 +24,7 @@ export function createWave(arrivals: Arrival[] = formation, onDefeat?: (enemy: E
   let defeated = 0
 
   function newEnemy({ x, z, role = 'Swarmer', target }: Arrival): Enemy {
-    return { id: nextId++, x, z, role, target, hp: 1, vx: 0, vz: 0 }
+    return { id: nextId++, x, z, role, target, armored: role === 'Shieldbearer', hp: 1, vx: 0, vz: 0 }
   }
 
   function reinforce(group: Arrival[]) {

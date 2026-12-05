@@ -230,6 +230,17 @@ export function createMatch(setup: MatchSetup = {}) {
     const nz = z / distance
     const closing = (enemy.vx - ball.vx) * nx + (marchSpeed + enemy.vz - ball.vz) * nz
     if (closing <= 0) return
+    if (enemy.armored && nz >= 0) {
+      ball.enemyContacts.add(enemy.id)
+      ball.x = enemy.x + nx * reach
+      ball.z = enemy.z + nz * reach
+      ball.vx += 1.9 * closing * nx
+      ball.vz += 1.9 * closing * nz
+      status = 'Shield deflection'
+      return
+    }
+    const brokeArmor = enemy.armored
+    enemy.armored = false
     if (wave.damage(enemy, closing / 12)) {
       ball.vx *= 0.95
       ball.vz *= 0.95
@@ -243,7 +254,7 @@ export function createMatch(setup: MatchSetup = {}) {
     ball.z = enemy.z + nz * reach
     ball.vx = ball.vx * 0.96 + nx * closing * 0.08
     ball.vz = ball.vz * 0.96 + nz * closing * 0.08
-    status = 'Glancing hit'
+    status = brokeArmor ? 'Rear hit broke armor' : 'Glancing hit'
   }
 
   function hitFlipper(ball: Ball, flipper: Flipper, rising: boolean) {
