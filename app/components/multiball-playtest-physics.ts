@@ -25,7 +25,6 @@ type Ball = {
   z: number
   vx: number
   vz: number
-  temporary: boolean
   cradle?: Flipper
   cradleTime: number
   shot?: Shot
@@ -113,8 +112,8 @@ export function makeShotTable(chargeTarget: ChargeTarget = 5, activePickups: Act
   let settling = false
   let collectedFlash = 0
 
-  function addBall(x: number, z: number, vx: number, vz: number, temporary = false) {
-    const ball: Ball = { id: ++ballId, x, z, vx, vz, temporary, cradleTime: 0 }
+  function addBall(x: number, z: number, vx: number, vz: number) {
+    const ball: Ball = { id: ++ballId, x, z, vx, vz, cradleTime: 0 }
     balls.push(ball)
     return ball
   }
@@ -202,14 +201,13 @@ export function makeShotTable(chargeTarget: ChargeTarget = 5, activePickups: Act
     for (const side of [-1, 1]) {
       const x = Math.max(-3.1, Math.min(3.1, ball.x + side * 0.69))
       const z = Math.min(6.7, ball.z + 0.54)
-      addBall(x, z, side * 5.8, 8.5, true)
+      addBall(x, z, side * 5.8, 8.5)
     }
     sounds.push(262, 392, 523)
   }
 
   function returnToSingleBall() {
     if (balls.length !== 1 || multiballUntil > 0) return
-    balls[0]!.temporary = false
     if (!settling) return
     settling = false
     lastBallCue = 1.45

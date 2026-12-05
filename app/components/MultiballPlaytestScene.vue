@@ -190,6 +190,6 @@ const aimDots = computed(() => {
     :position="[ball.x, ballRadius + 0.018, ball.z]"
   >
     <TresSphereGeometry :args="[ballRadius, 20, 14]" />
-    <TresMeshStandardMaterial :color="ball.temporary ? '#ffe4a3' : '#edfdf3'" :metalness="0.42" :roughness="0.22" :emissive="ball.temporary ? '#efb95d' : '#c9e6d6'" :emissive-intensity="0.48" />
+    <TresMeshStandardMaterial color="#edfdf3" :metalness="0.42" :roughness="0.22" emissive="#c9e6d6" :emissive-intensity="0.48" />
   </TresMesh>
 </template>
