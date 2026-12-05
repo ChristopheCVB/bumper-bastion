@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest'
+import { mixedFormation } from '~/game/formations'
 import { createMatch } from '~/game/match'
 
 it('rebounds a frontal Kinetic hit from the intact Gate-facing plate', () => {
@@ -36,4 +37,21 @@ it.each([
   for (let tick = 0; tick < 30 && match.slugs.length; tick++) match.advance()
   expect(match.slugs).toHaveLength(0)
   expect(match.wave.active[0]).toMatchObject({ armored: true, hp })
+})
+
+it.each([
+  { group: 3, side: -1, releaseTick: 905, result: 'Shieldbearer crushed' },
+  { group: 7, side: 1, releaseTick: 4145, result: 'Rear hit broke armor' },
+] as const)('can bank a cradled ball into the rear of the Wave 2 group $group Shieldbearer', ({ side, releaseTick, result }) => {
+  const match = createMatch({ waves: [[{ x: 2, z: 6.9 }], mixedFormation(2, () => 0.25)] })
+  match.flip(side, true)
+  match.advance()
+  match.flip(side === -1 ? 1 : -1, true)
+  for (let tick = 0; tick < releaseTick; tick++) match.advance()
+  expect(match.balls[0]!.cradle).toBe(side)
+
+  match.flip(side, false)
+  for (let tick = 0; tick < 600 && match.status !== result; tick++) match.advance()
+  expect(match.status).toBe(result)
+  expect(match.balls).toHaveLength(1)
 })

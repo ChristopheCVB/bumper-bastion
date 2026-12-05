@@ -229,7 +229,7 @@ export function createMatch(setup: MatchSetup = {}) {
     const closing = (enemy.vx - ball.vx) * nx + (marchSpeed + enemy.vz - ball.vz) * nz
     if (closing <= 0) return
     if (enemy.armored && nz >= 0) {
-      ball.swarmerContacts.add(enemy.id)
+      ball.enemyContacts.add(enemy.id)
       ball.x = enemy.x + nx * reach
       ball.z = enemy.z + nz * reach
       ball.vx += 1.9 * closing * nx
