@@ -16,6 +16,9 @@ const feedbackOptions: { value: Feedback, label: string }[] = [
   { value: 'light', label: 'Light' },
 ]
 const game = shallowRef(makeShotTable(layout.value))
+const preview = shallowRef<ReturnType<typeof makeShotTable>>()
+const displayedGame = computed(() => preview.value ?? game.value)
+let previewUntil = 0
 const frame = ref(0)
 const aspect = ref(1.7)
 const stage = useTemplateRef<HTMLElement>('stage')
@@ -36,7 +39,7 @@ function enableSound() {
   if (audio.state === 'suspended') void audio.resume()
 }
 function playSounds() {
-  for (const frequency of game.value.sounds.splice(0)) {
+  for (const frequency of displayedGame.value.sounds.splice(0)) {
     if (!audio || audio.state !== 'running') continue
     const time = audio.currentTime
     const oscillator = audio.createOscillator()
@@ -52,6 +55,15 @@ function playSounds() {
   }
 }
 
+function replayTierUp() {
+  enableSound()
+  const demo = makeShotTable(layout.value)
+  demo.prepareTierUpPreview()
+  preview.value = demo
+  previewUntil = performance.now() + 1550
+  frame.value++
+}
+
 function selectLayout(value: Layout) {
   void router.replace({ query: { ...route.query, layout: value } })
 }
@@ -62,7 +74,10 @@ const keys: Record<string, Side> = { KeyA: -1, KeyD: 1, ArrowLeft: -1, ArrowRigh
 const held = new Set<string>()
 
 function setFlipper(side: Side, down: boolean) {
-  if (down) enableSound()
+  if (down) {
+    enableSound()
+    preview.value = undefined
+  }
   game.value.flip(side, down)
   frame.value++
 }
@@ -98,10 +113,11 @@ onMounted(() => {
     accumulator += Math.min((now - previous) / 1000, 0.05)
     previous = now
     while (accumulator >= stepSeconds) {
-      game.value.advance(feedback.value)
+      displayedGame.value.advance(feedback.value)
       accumulator -= stepSeconds
     }
     playSounds()
+    if (preview.value && now >= previewUntil) preview.value = undefined
     frame.value++
     animation = requestAnimationFrame(tick)
   }
@@ -123,6 +139,7 @@ onBeforeUnmount(() => {
 
 
 function resetTable() {
+  preview.value = undefined
   held.clear()
   game.value = makeShotTable(layout.value)
   frame.value++
@@ -143,11 +160,12 @@ watch(layout, resetTable)
     <div class="bench-grid">
       <section ref="stage" class="stage" aria-label="3D pinball table" :data-phase="game.phase">
         <TresCanvas :camera="camera" clear-color="#111a17">
-          <CombinedPlaytestScene :game="game" :feedback="feedback" :frame="frame" />
+          <CombinedPlaytestScene :game="displayedGame" :feedback="feedback" :frame="frame" />
         </TresCanvas>
         <div class="stage-status" :data-frame="frame">
           <span class="signal" :class="{ alarm: game.gateFlash > 0 }" />
-          <span v-if="game.phase === 'relaunch'">Relaunch in {{ Math.ceil(game.relaunch) }} · {{ game.nextSide === -1 ? 'Left' : 'Right' }}</span>
+          <span v-if="preview">Preview · {{ preview.status }}</span>
+          <span v-else-if="game.phase === 'relaunch'">Relaunch in {{ Math.ceil(game.relaunch) }} · {{ game.nextSide === -1 ? 'Left' : 'Right' }}</span>
           <span v-else>{{ game.status }}</span>
         </div>
         <div class="flippers">
@@ -168,7 +186,7 @@ watch(layout, resetTable)
       <aside class="settings" aria-label="Playtest controls">
         <section>
           <h2>One shot, two jobs</h2>
-          <p>Press <strong>A</strong> or <strong>D</strong> to launch. Tap a flipper as the ball arrives or hold it to cradle, then release when the guide lines up. Send the ball through a Swarmer and into a bumper on the same shot.</p>
+          <p>Press <strong>A</strong> or <strong>D</strong> to launch. Tap a flipper as the ball arrives or hold it to cradle, then release when the guide lines up. A combo means knocking over a red Swarmer, then hitting a round bumper before the ball returns to the flippers.</p>
         </section>
 
         <section>
@@ -183,7 +201,8 @@ watch(layout, resetTable)
           <div class="choices" aria-label="Impact feedback">
             <button v-for="option in feedbackOptions" :key="option.value" type="button" :aria-pressed="feedback === option.value" @click="selectFeedback(option.value)">{{ option.label }}</button>
           </div>
-          <p>{{ feedback === 'full' ? 'Rising chimes, shockwaves, and a 25 ms pause on tier-ups.' : 'Bumper flashes and charge lights.' }}</p>
+          <p>{{ feedback === 'full' ? 'Watch the ring expand and listen for the chime. A tier-up briefly freezes the table.' : 'Watch the bumper flash and its charge lights change.' }}</p>
+          <button type="button" class="replay-button" @click="replayTierUp">Replay a tier-up</button>
         </section>
 
         <section :data-frame="frame">
@@ -238,6 +257,7 @@ kbd { font: 650 0.8rem ui-monospace, monospace; border: 1px solid #546a60; borde
 h2 { font-size: 0.9rem; font-weight: 700; }
 .settings p { color: #b7c8bf; font-size: 0.84rem; line-height: 1.55; margin-top: 8px; }
 .settings strong { color: #effaf2; }
+.replay-button { margin-top: 10px; }
 .choices { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 9px; }
 button { border: 1px solid #3a5147; border-radius: 6px; background: #182721; font-size: 0.76rem; font-weight: 650; padding: 8px 10px; cursor: pointer; }
 button:hover { border-color: #75b7a3; }

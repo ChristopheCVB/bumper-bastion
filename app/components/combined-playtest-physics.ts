@@ -101,6 +101,15 @@ export function makeShotTable(layout: Layout = 'aligned') {
     }
   }
 
+  function prepareTierUpPreview() {
+    const crown = bumpers[1]!
+    crown.hits = 2
+    for (const enemy of enemies) enemy.arrives = Infinity
+    phase = 'live'
+    Object.assign(ball, { x: crown.x, z: crown.z + 4.5, vx: 0, vz: -18 })
+    status = 'Crown · one hit to Tier 1'
+  }
+
   function aim() {
     const sweep = ((cradleTime + 0.27) % 1.8) / 0.9
     return 0.05 + (1 - Math.abs(sweep - 1)) * 0.93
@@ -404,6 +413,7 @@ export function makeShotTable(layout: Layout = 'aligned') {
     slugs,
     sounds,
     advance,
+    prepareTierUpPreview,
     flip,
     aim,
     get cradle() { return cradle },
