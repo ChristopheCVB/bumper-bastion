@@ -1,6 +1,6 @@
 import { createCannons, fixedThresholds, makeBumper, type TierThresholds, type Bumper } from './cannons'
 import { createScrap, meterCapacity } from './scrap'
-import { createWave, marchSpeed, swarmerRadius, type Arrival, type Swarmer } from './wave'
+import { createWave, marchSpeed, swarmerRadius, type Arrival, type Enemy } from './wave'
 
 export const multiballDuration = 10
 export const gateMaxHp = 6
@@ -78,7 +78,7 @@ function moveBall(ball: Trajectory) {
   }
 }
 
-export function createMatch(setup: { balls?: Trajectory[], swarmers?: Arrival[], capacity?: number, thresholds?: TierThresholds, hitsPerTier?: number, onUpgrade?: (bumper: Bumper) => void, onBounce?: (frequency: number) => void } = {}) {
+export function createMatch(setup: { balls?: Trajectory[], swarmers?: Arrival[], capacity?: number, thresholds?: TierThresholds, hitsPerTier?: number, onEncounter?: (event: string) => void, armedSides?: boolean, onUpgrade?: (bumper: Bumper) => void, onBounce?: (frequency: number) => void } = {}) {
   const capacity = setup.capacity ?? meterCapacity
   const scrap = createScrap(capacity)
   const wave = createWave(setup.swarmers, scrap.drop)
@@ -96,6 +96,12 @@ export function createMatch(setup: { balls?: Trajectory[], swarmers?: Arrival[],
     makeBumper('Upper west', -2.25, -6.2, 0.53, thresholds),
     makeBumper('Upper east', 2.25, -6.2, 0.53, thresholds),
   ]
+  if (setup.armedSides) {
+    for (const bumper of bumpers.filter(b => b.name === 'West' || b.name === 'East')) {
+      bumper.impacts = thresholds[0]
+      bumper.nextShot = Math.round(2.4 / stepSeconds)
+    }
+  }
   const flippers = [makeFlipper(-1), makeFlipper(1)]
   let hitStopTicks = 0
   let gateHp = gateMaxHp
@@ -164,6 +170,10 @@ export function createMatch(setup: { balls?: Trajectory[], swarmers?: Arrival[],
     setup.onBounce?.(330 * 2 ** (Math.min(ball.bounces, 8) / 5))
     ball.bounces++
     const previousTier = bumper.tier
+    if (bumper.jammed) {
+      bumper.jammed = false
+      setup.onEncounter?.(bumper.name + ' Cannon restored')
+    }
     cannons.impact(bumper)
     if (bumper.tier > previousTier) {
       hitStopTicks = Math.round(0.025 / stepSeconds)
@@ -172,7 +182,7 @@ export function createMatch(setup: { balls?: Trajectory[], swarmers?: Arrival[],
     status = bumper.tier > previousTier ? bumper.name + ' · Tier ' + bumper.tier : bumper.name + ' rebound'
   }
 
-  function hitSwarmer(ball: Ball, enemy: Swarmer) {
+  function hitEnemy(ball: Ball, enemy: Enemy) {
     const x = ball.x - enemy.x
     const z = ball.z - enemy.z
     const distance = Math.hypot(x, z)
@@ -186,10 +196,24 @@ export function createMatch(setup: { balls?: Trajectory[], swarmers?: Arrival[],
     const nz = z / distance
     const closing = (enemy.vx - ball.vx) * nx + (marchSpeed + enemy.vz - ball.vz) * nz
     if (closing <= 0) return
+    if (enemy.armored) {
+      if (nz >= 0) {
+        ball.swarmerContacts.add(enemy.id)
+        ball.x = enemy.x + nx * reach
+        ball.z = enemy.z + nz * reach
+        ball.vx += 1.9 * closing * nx
+        ball.vz += 1.9 * closing * nz
+        status = 'Shield deflection'
+        setup.onEncounter?.(status)
+        return
+      }
+      enemy.armored = false
+      setup.onEncounter?.('Rear hit broke armor')
+    }
     if (wave.damage(enemy, closing / 12)) {
       ball.vx *= 0.95
       ball.vz *= 0.95
-      status = 'Swarmer crushed'
+      status = enemy.role + ' crushed'
       return
     }
     ball.swarmerContacts.add(enemy.id)
@@ -235,13 +259,22 @@ export function createMatch(setup: { balls?: Trajectory[], swarmers?: Arrival[],
     if (phase !== 'live') return
     const timerRunning = multiballTicks > 0
     wave.advance(stepSeconds)
+    for (const enemy of wave.active) {
+      if (!enemy.target) continue
+      const bumper = bumpers.find(b => b.name === enemy.target)!
+      if (Math.hypot(enemy.x - bumper.x, enemy.z - bumper.z) <= 1.2) {
+        bumper.jammed = true
+        enemy.target = undefined
+        setup.onEncounter?.(bumper.name + ' Cannon jammed')
+      }
+    }
     for (const ball of balls) {
       if (ball.cradle) {
         ball.cradleTime += stepSeconds
         continue
       }
       moveBall(ball)
-      for (let i = wave.active.length - 1; i >= 0; i--) hitSwarmer(ball, wave.active[i]!)
+      for (let i = wave.active.length - 1; i >= 0; i--) hitEnemy(ball, wave.active[i]!)
       for (const bumper of bumpers) hitBumper(ball, bumper)
       flippers.forEach((flipper, i) => hitFlipper(ball, flipper, rising[i]!))
     }

@@ -1,7 +1,11 @@
 export const marchSpeed = 0.6
 export const swarmerRadius = 0.31
-export type Arrival = { x: number, z: number, arrives?: number }
-export type Swarmer = { id: number, x: number, z: number, hp: number, vx: number, vz: number }
+type EnemyRole = 'Swarmer' | 'Web-Sapper' | 'Shieldbearer'
+export type Arrival = { x: number, z: number, arrives?: number, role?: EnemyRole, target?: string }
+export type Enemy = {
+  id: number, x: number, z: number, hp: number, vx: number, vz: number,
+  role: EnemyRole, armored: boolean, target?: string,
+}
 
 const formation: Arrival[] = [
   { x: 0, z: -3.3 }, { x: 0, z: -4.1 }, { x: 0, z: -4.9 },
@@ -10,10 +14,10 @@ const formation: Arrival[] = [
   { x: 0, z: -6.9, arrives: 12 }, { x: -1.25, z: -6.6, arrives: 16 }, { x: 1.25, z: -6.6, arrives: 20 },
 ]
 
-export function createWave(arrivals: Arrival[] = formation, onDefeat?: (enemy: Swarmer) => void) {
-  const active: Swarmer[] = []
-  const pending = arrivals.map(({ x, z, arrives = 0 }, id) => ({
-    id, x, z, arrives, hp: 1, vx: 0, vz: 0,
+export function createWave(arrivals: Arrival[] = formation, onDefeat?: (enemy: Enemy) => void) {
+  const active: Enemy[] = []
+  const pending = arrivals.map(({ x, z, arrives = 0, role = 'Swarmer', target }, id) => ({
+    id, x, z, arrives, role, target, armored: role === 'Shieldbearer', hp: 1, vx: 0, vz: 0,
   })).sort((a, b) => a.arrives - b.arrives)
   let time = 0
   let defeated = 0
@@ -29,7 +33,7 @@ export function createWave(arrivals: Arrival[] = formation, onDefeat?: (enemy: S
     }
   }
 
-  function damage(enemy: Swarmer, amount: number) {
+  function damage(enemy: Enemy, amount: number) {
     enemy.hp -= amount
     if (enemy.hp > 0) return false
     active.splice(active.indexOf(enemy), 1)

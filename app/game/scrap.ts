@@ -1,5 +1,5 @@
 import type { Ball } from './match'
-import type { Swarmer } from './wave'
+import type { Enemy } from './wave'
 
 type Shard = { id: number, x: number, z: number, ball?: Ball, remaining: number }
 export const meterCapacity = 5
@@ -9,7 +9,7 @@ export function createScrap(capacity = meterCapacity) {
   const shards: Shard[] = []
   let meter = 0
 
-  function drop({ id, x, z }: Swarmer) {
+  function drop({ id, x, z }: Enemy) {
     shards.push({ id, x, z, remaining: pullSeconds })
   }
 
