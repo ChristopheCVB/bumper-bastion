@@ -1,4 +1,4 @@
-import { swarmerRadius, type Swarmer, type createWave } from './wave'
+import { swarmerRadius, type Enemy, type createWave } from './wave'
 
 export const tierThresholds = [9, 18, 36] as const
 export const fullUpgradeImpacts = tierThresholds[2]
@@ -10,7 +10,7 @@ export function bumperTier(impacts: number) {
 
 export function makeBumper(name: string, x: number, z: number, radius: number) {
   return {
-    name, x, z, radius, impacts: 0, yaw: 0, pulse: 0, nextShot: Infinity,
+    name, x, z, radius, jammed: false, impacts: 0, yaw: 0, pulse: 0, nextShot: Infinity,
     get tier() { return bumperTier(this.impacts) },
   }
 }
@@ -24,7 +24,7 @@ export function createCannons(wave: ReturnType<typeof createWave>, stepSeconds: 
   let nextSlug = 0
 
   function fire(bumper: Bumper) {
-    let target: Swarmer | undefined
+    let target: Enemy | undefined
     let nearest = Infinity
     for (const enemy of wave.active) {
       const distance = Math.hypot(enemy.x - bumper.x, enemy.z - bumper.z)
@@ -58,7 +58,7 @@ export function createCannons(wave: ReturnType<typeof createWave>, stepSeconds: 
   function advance(bumpers: Bumper[]) {
     for (const bumper of bumpers) {
       bumper.pulse = Math.max(0, bumper.pulse - stepSeconds * 3)
-      if (tick >= bumper.nextShot) fire(bumper)
+      if (!bumper.jammed && tick >= bumper.nextShot) fire(bumper)
     }
     tick++
     for (let i = slugs.length - 1; i >= 0; i--) {
