@@ -98,6 +98,24 @@
       "source": "mattpocock/skills",
       "sourceType": "github"
     },
+    "nuxt": {
+      "commit": "f63e9ec7bc85f67364b6596c2d29da87e83ce445",
+      "computedHash": "be86b193beb9f91093a6835a8300446d923ce4b3e8ea61ac02eddf6e08115947",
+      "installMode": "copy",
+      "ref": "f63e9ec7bc85f67364b6596c2d29da87e83ce445",
+      "skillPath": "skills/nuxt/SKILL.md",
+      "source": "antfu/skills",
+      "sourceType": "github"
+    },
+    "nuxt-ui": {
+      "commit": "bf93b9c269c681329e3917cbd34f02ec729734b2",
+      "computedHash": "89a36be1af44314309cc668fab6294b566393e282e2526fa03c6dbc9ca9f2779",
+      "installMode": "copy",
+      "ref": "v4.13.1",
+      "skillPath": "skills/nuxt-ui/SKILL.md",
+      "source": "nuxt/ui",
+      "sourceType": "github"
+    },
     "pr": {
       "commit": "f72828b1963140a33111a18bb3c4c64ebac305bc",
       "computedHash": "a66195583d0f9323004cdd4da169f93449071f29023671f3e31a916e740f6861",

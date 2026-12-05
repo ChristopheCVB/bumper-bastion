@@ -1,0 +1,16 @@
+.git
+.github
+.agents
+
+**/node_modules
+**/.nuxt
+**/.nuxtrc
+**/.output
+**/.data
+**/coverage
+
+**/.env
+**/.env.*
+**/.npmrc
+**/*.local
+**/*.log
