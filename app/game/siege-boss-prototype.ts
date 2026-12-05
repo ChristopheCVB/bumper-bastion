@@ -13,11 +13,11 @@ export const escortTrio: Arrival[] = [
   { x: 1.35, z: -5.7 },
 ]
 
-export const bossMaxHp = 16
+export const bossMaxHp = 32
 export const bossRadius = 0.84
 const startZ = -2.95
 const finishZ = 6.9 - bossRadius
-const marchSeconds = 42
+const marchSeconds = 46
 
 export function createSiegeBoss() {
   let time = 0
