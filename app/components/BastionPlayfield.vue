@@ -246,7 +246,7 @@ onBeforeUnmount(() => faceplates.value.forEach(texture => texture.dispose()))
     </TresMesh>
     <TresMesh v-if="enemy.armored" :position="[0, 0.13, 0.23]">
       <TresBoxGeometry :args="[0.82, 0.52, 0.14]" />
-      <TresMeshStandardMaterial color="#70d7ff" emissive="#168bcc" :emissive-intensity="0.7" />
+      <TresMeshStandardMaterial color="#319ee8" emissive="#1266bb" :emissive-intensity="0.55" />
     </TresMesh>
     <TresMesh v-for="side in [-1, 1]" :key="side" :position="[side * 0.21, -0.035, 0.05]" :rotation="[0, side * 0.35, 0]">
       <TresBoxGeometry :args="[0.085, 0.10, 0.32]" />
