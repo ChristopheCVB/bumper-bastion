@@ -9,7 +9,7 @@ const formation: Arrival[] = [
   { x: 1.28, z: -6.7, arrives: 8 }, { x: 1.25, z: -5.5, arrives: 8 }, { x: -1.23, z: -6.1, arrives: 8 },
 ]
 
-export function createWave(arrivals: Arrival[] = formation) {
+export function createWave(arrivals: Arrival[] = formation, onDefeat?: (enemy: Swarmer) => void) {
   const active: Swarmer[] = []
   const pending = arrivals.map(({ x, z, arrives = 0 }, id) => ({
     id, x, z, arrives, hp: 1, vx: 0, vz: 0,
@@ -33,6 +33,7 @@ export function createWave(arrivals: Arrival[] = formation) {
     if (enemy.hp > 0) return false
     active.splice(active.indexOf(enemy), 1)
     defeated++
+    onDefeat?.(enemy)
     return true
   }
 

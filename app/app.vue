@@ -2,6 +2,7 @@
 import { PerspectiveCamera } from 'three'
 import { createTableAudio } from '~/game/audio'
 import { createMatch, stepSeconds, type Side } from '~/game/match'
+import { meterCapacity } from '~/game/scrap'
 
 useSeoMeta({ title: 'Bumper Bastion' })
 const sides = [-1, 1] as const
@@ -87,6 +88,7 @@ onBeforeUnmount(() => {
       <dl class="wave-readout">
         <div aria-label="Bastion Gate HP"><dt>Gate HP</dt><dd>{{ game.gateHp }} / 6</dd></div>
         <div aria-label="Wave progress"><dt>Wave progress</dt><dd>{{ game.wave.resolved }} / {{ game.wave.total }}</dd></div>
+        <div aria-label="Multiball meter"><dt>Multiball meter</dt><dd>{{ game.meter }} / {{ meterCapacity }}</dd></div>
       </dl>
       <div class="table-readout">
         <output v-if="game.phase === 'relaunch'">Relaunch · {{ game.relaunchSide === -1 ? 'Left' : 'Right' }} · {{ Math.ceil(game.relaunchSeconds) }}s</output>
