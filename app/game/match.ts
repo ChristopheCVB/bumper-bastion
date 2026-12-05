@@ -78,8 +78,9 @@ function moveBall(ball: Trajectory) {
   }
 }
 
-export function createMatch(setup: { balls?: Trajectory[], swarmers?: Arrival[], onBounce?: (frequency: number) => void } = {}) {
-  const scrap = createScrap()
+export function createMatch(setup: { balls?: Trajectory[], swarmers?: Arrival[], capacity?: number, onBounce?: (frequency: number) => void } = {}) {
+  const capacity = setup.capacity ?? meterCapacity
+  const scrap = createScrap(capacity)
   const wave = createWave(setup.swarmers, scrap.drop)
   const cannons = createCannons(wave, stepSeconds)
   let nextId = 0
@@ -105,7 +106,7 @@ export function createMatch(setup: { balls?: Trajectory[], swarmers?: Arrival[],
   let multiballTicks = 0
 
   function armed() {
-    return phase === 'live' && balls.length === 1 && multiballTicks === 0 && scrap.meter === meterCapacity
+    return phase === 'live' && balls.length === 1 && multiballTicks === 0 && scrap.meter === capacity
   }
 
   function startMultiball(ball: Ball) {
@@ -280,7 +281,7 @@ export function createMatch(setup: { balls?: Trajectory[], swarmers?: Arrival[],
 
   return {
     slugs: cannons.slugs, wave, balls, flippers, bumpers, flip, advance, aimDots,
-    shards: scrap.shards,
+    capacity, shards: scrap.shards,
     get armed() { return armed() },
     get multiballSeconds() { return multiballTicks * stepSeconds },
     get meter() { return scrap.meter },

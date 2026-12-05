@@ -2,7 +2,6 @@
 import { CanvasTexture, SRGBColorSpace } from 'three'
 import { bumperCharge, bumperTier, fullUpgradeImpacts, impactsPerTier } from '~/game/cannons'
 import { ballRadius, bankStartZ, batLength, batRadius, gateMaxHp, multiballDuration, table, type Match } from '~/game/match'
-import { meterCapacity } from '~/game/scrap'
 import { swarmerRadius } from '~/game/wave'
 
 const props = defineProps<{ game: Match, frame: number }>()
@@ -159,10 +158,10 @@ onBeforeUnmount(() => faceplates.value.forEach(texture => texture.dispose()))
       <TresMeshBasicMaterial :color="pip <= game.gateHp ? '#f5d485' : '#382c26'" />
     </TresMesh>
     <TresMesh
-      v-for="pip in meterCapacity" :key="'scrap' + pip"
-      :position="[pip * 0.43, 0.42, 0]" :rotation="[0, Math.PI / 4, 0]"
+      v-for="pip in game.capacity" :key="'scrap' + pip"
+      :position="[pip * 2.15 / game.capacity, 0.42, 0]" :rotation="[0, Math.PI / 4, 0]"
     >
-      <TresBoxGeometry :args="[0.23, 0.06, 0.23]" />
+      <TresBoxGeometry :args="[1.15 / game.capacity, 0.06, 1.15 / game.capacity]" />
       <TresMeshBasicMaterial
         :color="game.armed ? (Math.floor(frame / 10) % 2 ? '#faffc4' : '#50edc3') : pip <= game.meter ? '#ffd249' : '#392d19'"
       />

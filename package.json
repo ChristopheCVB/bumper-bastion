@@ -17,7 +17,8 @@
     "typecheck": "nuxt typecheck",
     "test": "vitest run",
     "build": "nuxt build",
-    "postinstall": "nuxt prepare"
+    "postinstall": "nuxt prepare",
+    "playtest": "nuxt dev --port 3378"
   },
   "dependencies": {
     "@nuxt/ui": "^4.13.1",

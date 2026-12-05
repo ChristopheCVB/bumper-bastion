@@ -1,132 +1,51 @@
 <script setup lang="ts">
-import { PerspectiveCamera } from 'three'
-import { playChime } from '~/game/chime'
-import { createTableAudio } from '~/game/audio'
-import { createMatch, gateMaxHp, multiballDuration, stepSeconds, type Side } from '~/game/match'
-import { meterCapacity } from '~/game/scrap'
+const variants = ['5', '8', '10'] as const
 
-useSeoMeta({ title: 'Bumper Bastion' })
-const sides = [-1, 1] as const
-const audio = createTableAudio()
-const game = shallowRef(createMatch({
-  onBounce: frequency => audio.withContext(context => playChime(context, frequency)),
-}))
-const frame = ref(0)
-const camera = new PerspectiveCamera(38, 16 / 9, 0.1, 100)
-camera.position.set(0, 22, 14.5)
-camera.lookAt(0, 0, 1.65)
-
-const inputs = { [-1]: new Set<string>(), [1]: new Set<string>() }
-function setFlipper(side: Side, source: string, down: boolean) {
-  const sources = inputs[side]!
-  if (down) {
-    audio.unlock()
-    sources.add(source)
-  } else {
-    sources.delete(source)
+const route = useRoute()
+const variant = computed(() => variants.find(v => v === route.query.variant) ?? '5')
+const attempt = ref(0)
+const reports = reactive<Record<string, string>>({})
+const run = computed(() => variant.value + ' shards, attempt ' + (attempt.value + 1))
+function cycle(direction: number) {
+  const index = (variants.indexOf(variant.value) + direction + variants.length) % variants.length
+  attempt.value++
+  return navigateTo({ query: { ...route.query, variant: variants[index] } }, { replace: true })
+}
+function arrow(event: KeyboardEvent) {
+  if (event.repeat || (event.target instanceof HTMLElement && (event.target.isContentEditable || event.target.matches('input, textarea, select')))) return
+  if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+    event.preventDefault()
+    cycle(event.key === 'ArrowLeft' ? -1 : 1)
   }
-  game.value.flip(side, sources.size > 0)
-  frame.value++
-  triggerRef(game)
 }
-function changeKey(event: KeyboardEvent) {
-  const side = event.code === 'KeyA' ? -1 : event.code === 'KeyD' ? 1 : undefined
-  if (!side) return
-  const down = event.type === 'keydown'
-  if (down && (event.altKey || event.ctrlKey || event.metaKey || event.repeat)) return
-  if (!down && !inputs[side]!.has(event.code)) return
-  event.preventDefault()
-  setFlipper(side, event.code, down)
-}
-function resetKeys() {
-  for (const side of sides) {
-    inputs[side]!.clear()
-    game.value.flip(side, false)
-  }
-  frame.value++
-  triggerRef(game)
-}
-function pressPointer(event: PointerEvent, side: Side) {
-  const button = event.currentTarget as HTMLElement
-  button.setPointerCapture(event.pointerId)
-  setFlipper(side, String(event.pointerId), true)
-}
-
-let animation = 0
-onMounted(() => {
-  let previous = performance.now()
-  let accumulator = 0
-  function tick(now: number) {
-    accumulator += Math.min((now - previous) / 1000, 0.1)
-    previous = now
-    while (accumulator >= stepSeconds) {
-      const wasArmed = game.value.armed
-      const wasRelaunching = game.value.phase === 'relaunch'
-      game.value.advance()
-      if (!wasArmed && game.value.armed) {
-        audio.withContext((context) => {
-          playChime(context, 660)
-          playChime(context, 990, 0.12)
-        })
-      }
-      if (wasRelaunching && game.value.phase === 'live') audio.relaunch()
-      accumulator -= stepSeconds
-    }
-    const elapsed = multiballDuration - game.value.multiballSeconds
-    camera.position.x = Math.sin(elapsed * 85) * Math.max(0, 1 - elapsed / 0.3) * 0.1
-    frame.value++
-    triggerRef(game)
-    animation = requestAnimationFrame(tick)
-  }
-  animation = requestAnimationFrame(tick)
-  window.addEventListener('keydown', changeKey)
-  window.addEventListener('keyup', changeKey)
-  window.addEventListener('blur', resetKeys)
-})
-onBeforeUnmount(() => {
-  cancelAnimationFrame(animation)
-  audio.dispose()
-  window.removeEventListener('keydown', changeKey)
-  window.removeEventListener('keyup', changeKey)
-  window.removeEventListener('blur', resetKeys)
-})
+onMounted(() => window.addEventListener('keydown', arrow))
+onBeforeUnmount(() => window.removeEventListener('keydown', arrow))
 </script>
 
 <template>
-  <main>
-    <section class="table-frame" aria-label="Aligned pinball table">
-      <TresCanvas :camera="camera" clear-color="#111b19" :dpr="[1, 1.5]">
-        <BastionPlayfield :game="game" :frame="frame" />
-      </TresCanvas>
-      <header class="table-title"><h1>Bumper Bastion</h1></header>
-      <dl class="wave-readout">
-        <div aria-label="Bastion Gate HP"><dt>Gate HP</dt><dd>{{ game.gateHp }} / {{ gateMaxHp }}</dd></div>
-        <div aria-label="Wave progress"><dt>Wave progress</dt><dd>{{ game.wave.resolved }} / {{ game.wave.total }}</dd></div>
-        <div aria-label="Multiball meter"><dt>Multiball meter</dt><dd>{{ game.meter }} / {{ meterCapacity }}</dd></div>
-      </dl>
-      <div class="table-readout">
-        <output v-if="game.phase === 'relaunch'">Relaunch · {{ game.relaunchSide === -1 ? 'Left' : 'Right' }} · {{ Math.ceil(game.relaunchSeconds) }}s</output>
-        <output v-else-if="game.phase === 'live' && game.armed">Multiball ready · Hit any Bumper</output>
-        <output v-else-if="game.phase === 'live' && game.multiballSeconds > 0">
-          Multiball · {{ Math.ceil(game.multiballSeconds) }}s · {{ game.balls.length }} {{ game.balls.length === 1 ? 'ball' : 'balls' }}
-        </output>
-        <output v-else-if="game.phase === 'live' && game.balls.length > 1">Timer ended · {{ game.balls.length }} balls in play</output>
-        <output v-else>{{ game.status }}</output>
-        <p v-if="game.phase === 'relaunch'">Press either flipper to choose the launch side.</p>
-        <p v-else-if="game.phase !== 'clear' && game.phase !== 'lost'">Tap as the ball arrives. Hold early to aim, then release to shoot.</p>
-      </div>
-      <div class="controls">
-        <button
-          v-for="(side, index) in sides" :key="side" type="button" :aria-pressed="game.flippers[index]?.down"
-          :aria-label="side === -1 ? 'Left flipper' : 'Right flipper'"
-          @pointerdown.prevent="pressPointer($event, side)" @lostpointercapture="setFlipper(side, String($event.pointerId), false)"
-          @keydown.space.enter.prevent="setFlipper(side, $event.code, true)"
-          @keyup.space.enter.prevent="setFlipper(side, $event.code, false)"
-          @blur="setFlipper(side, 'Space', false); setFlipper(side, 'Enter', false)"
-        >
-          <kbd>{{ side === -1 ? 'A' : 'D' }}</kbd> {{ side === -1 ? 'Left flipper' : 'Right flipper' }}
-        </button>
-      </div>
-    </section>
-  </main>
+  <CadencePrototypeTable :key="run" :capacity="Number(variant)" @report="reports[run] = $event" />
+  <aside class="prototype-switcher" aria-label="Multiball cadence playtest">
+    <button aria-label="Previous variant" @click="cycle(-1)">←</button>
+    <div><strong>{{ variant }}-shard meter · Frequent trios</strong><br>
+      <small>A / D to play · ← / → change meter</small>
+    </div>
+    <button aria-label="Next variant" @click="cycle(1)">→</button>
+    <button @click="attempt++">Replay</button>
+    <details><summary>Run log</summary><div class="history">
+      <p v-if="!Object.keys(reports).length">Arming and activation times appear here as you play.</p>
+      <p v-for="(summary, label) in reports" :key="label"><strong>{{ label }}</strong><br>{{ summary }}</p>
+    </div></details>
+  </aside>
 </template>
+
+<style>
+.prototype-switcher { position: fixed; bottom: .4rem; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: .6rem; padding: .3rem .6rem; border: 1px solid #718a7e; border-radius: .6rem; background: #10251f; color: #eff2e3; text-align: center; font: 14px/1.2 system-ui; }
+.prototype-switcher button, .wave-readout button { cursor: pointer; padding: .3rem; text-decoration: underline; }
+.wave-readout button { color: #9ce3ce; }
+.timings, .wave-readout select { font-size: clamp(.65rem, 1.15cqw, 1.25rem); }
+.wave-readout select { color-scheme: dark; }
+.prototype-switcher details { position: relative; }
+.prototype-switcher summary { white-space: nowrap; cursor: pointer; }
+.history { position: absolute; bottom: 1.7rem; right: 0; width: min(22rem, 75vw); max-height: 45vh; overflow: auto; padding: .6rem; background: #10251f; text-align: left; }
+.history p + p { margin-top: .5rem; }
+</style>
