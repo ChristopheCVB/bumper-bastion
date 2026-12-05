@@ -18,7 +18,7 @@
     "test": "vitest run",
     "build": "nuxt build",
     "postinstall": "nuxt prepare",
-    "playtest": "nuxt dev --port 3381"
+    "playtest": "nuxt dev --port 3382"
   },
   "dependencies": {
     "@nuxt/ui": "^4.13.1",

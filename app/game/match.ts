@@ -1,3 +1,4 @@
+import { finalWave, runRoster, type Curve } from './full-run-prototype'
 import { createSiegeBoss, encounters, escortTrio, type Encounter } from './siege-boss-prototype'
 import { createCannons, fixedThresholds, makeBumper, type TierThresholds, type Bumper } from './cannons'
 import { createScrap, meterCapacity } from './scrap'
@@ -79,12 +80,30 @@ function moveBall(ball: Trajectory) {
   }
 }
 
-export function createMatch(setup: { siegeBoss?: Encounter, balls?: Trajectory[], swarmers?: Arrival[], capacity?: number, thresholds?: TierThresholds, hitsPerTier?: number, onEncounter?: (event: string) => void, armedSides?: boolean, onUpgrade?: (bumper: Bumper) => void, onBounce?: (frequency: number) => void } = {}) {
+type MatchSetup = {
+  curve?: Curve
+  pickWest?: (wave: number, group: number) => boolean
+  siegeBoss?: Encounter
+  balls?: Trajectory[]
+  swarmers?: Arrival[]
+  capacity?: number
+  thresholds?: TierThresholds
+  hitsPerTier?: number
+  onEncounter?: (event: string) => void
+  armedSides?: boolean
+  onUpgrade?: (bumper: Bumper) => void
+  onBounce?: (frequency: number) => void
+}
+
+export function createMatch(setup: MatchSetup = {}) {
   const capacity = setup.capacity ?? meterCapacity
   const scrap = createScrap(capacity)
-  const wave = createWave(setup.siegeBoss ? [] : setup.swarmers, scrap.drop)
-  const boss = setup.siegeBoss ? createSiegeBoss() : undefined
-  const escortTicks = setup.siegeBoss ? Math.round(encounters[setup.siegeBoss].interval / stepSeconds) : 0
+  let waveNumber = 1
+  let waveMultiballs = 0
+  const opening = setup.siegeBoss ? [] : setup.swarmers
+  const wave = createWave(setup.curve ? runRoster(1, setup.curve, setup.pickWest) : opening, scrap.drop)
+  let boss = setup.siegeBoss ? createSiegeBoss() : undefined
+  const escortTicks = Math.round(encounters[setup.siegeBoss ?? 'heavy'].interval / stepSeconds)
   let ticksToTrio = 0
   const cannons = createCannons(wave, stepSeconds)
   let nextId = 0
@@ -111,7 +130,7 @@ export function createMatch(setup: { siegeBoss?: Encounter, balls?: Trajectory[]
   let gateHp = gateMaxHp
   let relaunchSide: Side = -1
   let relaunchTicks = 0
-  let phase: 'ready' | 'live' | 'relaunch' | 'clear' | 'lost' = balls.length ? 'live' : 'ready'
+  let phase: 'ready' | 'live' | 'relaunch' | 'intermission' | 'clear' | 'lost' = balls.length ? 'live' : 'ready'
   let status = 'Press A or D to launch'
 
   let multiballTicks = 0
@@ -121,6 +140,7 @@ export function createMatch(setup: { siegeBoss?: Encounter, balls?: Trajectory[]
   }
 
   function startMultiball(ball: Ball) {
+    waveMultiballs++
     scrap.spend()
     multiballTicks = multiballDuration / stepSeconds
     for (const side of [-1, 1]) {
@@ -141,6 +161,28 @@ export function createMatch(setup: { siegeBoss?: Encounter, balls?: Trajectory[]
     if (flipper.down === down) return
     flipper.down = down
     flipper.held = 0
+    if (down && phase === 'intermission' && setup.curve) {
+      waveNumber++
+      waveMultiballs = 0
+      wave.start(runRoster(waveNumber, setup.curve, setup.pickWest))
+      if (waveNumber === finalWave) boss = createSiegeBoss()
+      if (balls.length) {
+        phase = 'live'
+        status = 'Wave ' + waveNumber
+        for (const ball of balls) {
+          if (ball.cradle && !flippers[ball.cradle === -1 ? 0 : 1]!.down) {
+            shootFromCradle(ball, ball.cradle)
+            ball.cradle = null
+          }
+        }
+      } else {
+        relaunchTicks = 2 / stepSeconds
+        relaunchSide = side
+        phase = 'relaunch'
+        status = 'Relaunch'
+      }
+      return
+    }
     if (down && phase === 'relaunch') relaunchSide = side
     if (down && phase === 'ready') feed(side)
     if (!down && phase === 'live') {
@@ -250,6 +292,7 @@ export function createMatch(setup: { siegeBoss?: Encounter, balls?: Trajectory[]
   }
 
   function advance() {
+    if (phase === 'intermission') return
     if (hitStopTicks > 0) {
       hitStopTicks--
       return
@@ -312,8 +355,13 @@ export function createMatch(setup: { siegeBoss?: Encounter, balls?: Trajectory[]
       phase = 'lost'
       status = bossAtGate ? 'Siege Boss breached the Gate' : 'Bastion Gate breached'
     } else if ((!boss || boss.hp === 0) && wave.resolved === wave.total) {
-      phase = 'clear'
-      status = boss ? 'Victory · Siege Boss and escorts cleared' : 'Wave cleared'
+      if (setup.curve && waveNumber < finalWave) {
+        phase = 'intermission'
+        status = 'Wave ' + waveNumber + ' cleared · Press A or D for Wave ' + (waveNumber + 1)
+      } else {
+        phase = 'clear'
+        status = boss ? 'Victory · Siege Boss and escorts cleared' : 'Wave cleared'
+      }
     } else if (emptyTable) {
       phase = 'relaunch'
       status = 'Relaunch'
@@ -337,7 +385,10 @@ export function createMatch(setup: { siegeBoss?: Encounter, balls?: Trajectory[]
   }
 
   return {
-    slugs: cannons.slugs, boss, wave, balls, flippers, bumpers, flip, advance, aimDots,
+    slugs: cannons.slugs, wave, balls, flippers, bumpers, flip, advance, aimDots,
+    get boss() { return boss },
+    get waveNumber() { return waveNumber },
+    get waveMultiballs() { return waveMultiballs },
     thresholds, capacity, shards: scrap.shards,
     get armed() { return armed() },
     get multiballSeconds() { return multiballTicks * stepSeconds },

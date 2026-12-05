@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { encounters, type Encounter } from '~/game/siege-boss-prototype'
+import { curves, pairedSapperLanes, type Curve } from '~/game/full-run-prototype'
 
-const variants: Encounter[] = ['light', 'heavy']
+const pickWest = pairedSapperLanes()
+const variants: Curve[] = ['accepted', 'full']
 const route = useRoute()
-const variant = computed(() => variants.find(v => v === route.query.variant) ?? 'heavy')
-const label = computed(() => encounters[variant.value].label)
+const variant = computed(() => variants.find(v => v === route.query.variant) ?? 'accepted')
+const label = computed(() => curves[variant.value])
 const dev = import.meta.dev
 const attempt = ref(0)
 const reports = reactive<Record<string, string>>({})
@@ -26,22 +27,26 @@ onBeforeUnmount(() => window.removeEventListener('keydown', arrow))
 </script>
 
 <template>
-  <SiegeBossPrototypeTable :key="run" :encounter="variant" @report="reports[run] = $event" />
-  <aside v-if="dev" class="prototype-switcher" aria-label="Siege Boss playtest">
+  <FullRunPrototypeTable :key="run" :curve="variant" :pick-west="pickWest" @report="reports[run] = $event" />
+  <aside v-if="dev" class="prototype-switcher" aria-label="Full run playtest">
     <button aria-label="Previous variant" @click="cycle(-1)">←</button>
     <div><strong>{{ label }}</strong><br>
-      <small>A / D to play · ← / → change escorts</small>
+      <small>A / D to play · ← / → change run</small>
     </div>
     <button aria-label="Next variant" @click="cycle(1)">→</button>
     <button @click="attempt++">Replay</button>
     <details><summary>Run log</summary><div class="history">
-      <p v-if="!Object.keys(reports).length">Boss hits and fight results appear here as you play.</p>
-      <p v-for="(summary, label) in reports" :key="label"><strong>{{ label }}</strong><br>{{ summary }}</p>
+      <p v-if="!Object.keys(reports).length">Wave results and your lull or spike marks appear here.</p>
+      <p v-for="(summary, label) in reports" :key="label"><strong>{{ label }}</strong><br><span class="log-lines">{{ summary }}</span></p>
     </div></details>
   </aside>
 </template>
 
 <style>
+.wave-prompt { position: absolute; bottom: 12%; inset-inline: 25%; padding: .6em; text-align: center; background: #10251f; border: 1px solid #718a7e; }
+.markers { display: flex; gap: .75rem; margin-top: .75rem; }
+.markers button { color: #b7cabd; cursor: pointer; text-decoration: underline; }
+.log-lines { white-space: pre-line; }
 .boss-brief { margin-top: 1rem; color: #b7cabd; font-size: clamp(.7rem, 1.3cqw, 1.3rem); }
 .wave-readout meter { width: 100%; }
 .prototype-switcher { position: fixed; bottom: .4rem; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: .6rem; padding: .3rem .6rem; border: 1px solid #718a7e; border-radius: .6rem; background: #10251f; color: #eff2e3; text-align: center; font: 14px/1.2 system-ui; }
