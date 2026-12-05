@@ -1,5 +1,6 @@
 import { createCannons, makeBumper, type Bumper } from './cannons'
 import { createScrap, meterCapacity } from './scrap'
+import { createSiegeBoss, escortTrio } from './siege-boss'
 import { createWave, marchSpeed, swarmerRadius, type Arrival, type Swarmer } from './wave'
 
 export const multiballDuration = 10
@@ -78,9 +79,17 @@ function moveBall(ball: Trajectory) {
   }
 }
 
-export function createMatch(setup: { balls?: Trajectory[], swarmers?: Arrival[], onBounce?: (frequency: number) => void } = {}) {
+export function createMatch(setup: { siegeBoss?: boolean, balls?: Trajectory[], swarmers?: Arrival[], onBounce?: (frequency: number) => void } = {}) {
   const scrap = createScrap()
-  const wave = createWave(setup.swarmers, scrap.drop)
+  const wave = createWave(setup.siegeBoss ? [] : setup.swarmers, scrap.drop)
+  let boss: ReturnType<typeof createSiegeBoss> | undefined
+  let approachTicks = 0
+  function startSiegeBoss() {
+    boss = createSiegeBoss()
+    approachTicks = 0
+    wave.reinforce(escortTrio)
+  }
+  if (setup.siegeBoss) startSiegeBoss()
   const cannons = createCannons(wave, stepSeconds)
   let nextId = 0
   function newBall(trajectory: Trajectory): Ball {
@@ -229,6 +238,17 @@ export function createMatch(setup: { balls?: Trajectory[], swarmers?: Arrival[],
     }
     if (phase !== 'live') return
     const timerRunning = multiballTicks > 0
+    if (boss && boss.hp > 0) {
+      approachTicks++
+      boss.advance(approachTicks * stepSeconds)
+      if (boss.approach >= 1) {
+        gateHp = 0
+        phase = 'lost'
+        status = 'Siege Boss breached the Gate'
+        return
+      }
+      if (approachTicks % (4 / stepSeconds) === 0) wave.reinforce(escortTrio)
+    }
     wave.advance(stepSeconds)
     for (const ball of balls) {
       if (ball.cradle) {
@@ -236,6 +256,11 @@ export function createMatch(setup: { balls?: Trajectory[], swarmers?: Arrival[],
         continue
       }
       moveBall(ball)
+      const damage = boss?.rebound(ball, ballRadius)
+      if (damage) {
+        status = 'Siege Boss hit · −' + damage + ' HP'
+        setup.onBounce?.(220 + damage * 110)
+      }
       for (let i = wave.active.length - 1; i >= 0; i--) hitSwarmer(ball, wave.active[i]!)
       for (const bumper of bumpers) hitBumper(ball, bumper)
       flippers.forEach((flipper, i) => hitFlipper(ball, flipper, rising[i]!))
@@ -253,9 +278,9 @@ export function createMatch(setup: { balls?: Trajectory[], swarmers?: Arrival[],
     if (gateHp === 0) {
       phase = 'lost'
       status = 'Bastion Gate breached'
-    } else if (wave.resolved === wave.total) {
+    } else if ((!boss || boss.hp === 0) && wave.resolved === wave.total) {
       phase = 'clear'
-      status = 'Wave cleared'
+      status = boss ? 'Victory · Siege Boss and escorts cleared' : 'Wave cleared'
     } else if (emptyTable) {
       phase = 'relaunch'
       status = 'Relaunch'
@@ -280,6 +305,7 @@ export function createMatch(setup: { balls?: Trajectory[], swarmers?: Arrival[],
 
   return {
     slugs: cannons.slugs, wave, balls, flippers, bumpers, flip, advance, aimDots,
+    get boss() { return boss },
     shards: scrap.shards,
     get armed() { return armed() },
     get multiballSeconds() { return multiballTicks * stepSeconds },

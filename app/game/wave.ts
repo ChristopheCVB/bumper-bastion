@@ -15,6 +15,10 @@ export function createWave(arrivals: Arrival[] = formation, onDefeat?: (enemy: S
   const pending = arrivals.map(({ x, z, arrives = 0 }, id) => ({
     id, x, z, arrives, hp: 1, vx: 0, vz: 0,
   })).sort((a, b) => a.arrives - b.arrives)
+  let total = arrivals.length
+  function reinforce(group: Arrival[]) {
+    for (const { x, z } of group) active.push({ id: total++, x, z, hp: 1, vx: 0, vz: 0 })
+  }
   let time = 0
   let defeated = 0
 
@@ -49,8 +53,9 @@ export function createWave(arrivals: Arrival[] = formation, onDefeat?: (enemy: S
   }
 
   return {
-    active, advance, damage, reachGate, total: arrivals.length,
+    active, advance, damage, reachGate, reinforce,
+    get total() { return total },
     get defeated() { return defeated },
-    get resolved() { return arrivals.length - active.length - pending.length },
+    get resolved() { return total - active.length - pending.length },
   }
 }
