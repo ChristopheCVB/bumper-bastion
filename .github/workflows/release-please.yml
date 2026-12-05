@@ -1,0 +1,23 @@
+name: Release Please
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+
+# Serialize updates to the release PR when pushes arrive close together.
+concurrency: release-please
+
+jobs:
+  release-please:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
+        with:
+          # A maintainer selects "Approve workflows to run" on the release PR to start CI.
+          token: ${{ secrets.GITHUB_TOKEN }}
+          release-type: node
