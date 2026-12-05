@@ -75,9 +75,13 @@ onBeforeUnmount(() => {
         <BastionPlayfield :game="game" :frame="frame" />
       </TresCanvas>
       <header class="table-title"><h1>Bumper Bastion</h1></header>
+      <dl class="wave-readout">
+        <div aria-label="Bastion Gate HP"><dt>Gate HP</dt><dd>{{ game.gateHp }} / 6</dd></div>
+        <div aria-label="Wave progress"><dt>Wave progress</dt><dd>{{ game.wave.resolved }} / {{ game.wave.total }}</dd></div>
+      </dl>
       <div class="table-readout">
         <output>{{ game.status }}</output>
-        <p>Tap as the ball arrives. Hold early to aim, then release to shoot.</p>
+        <p v-if="game.phase !== 'clear' && game.phase !== 'lost'">Tap as the ball arrives. Hold early to aim, then release to shoot.</p>
       </div>
       <div class="controls">
         <button

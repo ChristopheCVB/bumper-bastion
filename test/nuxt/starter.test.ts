@@ -5,6 +5,8 @@ import App from '~/app.vue'
 it('opens the Aligned table with the two flipper controls', async () => {
   const page = await mountSuspended(App, { global: { stubs: { TresCanvas: true } } })
   try {
+    expect(page.get('[aria-label="Bastion Gate HP"]').text()).toContain('6 / 6')
+    expect(page.get('[aria-label="Wave progress"]').text()).toContain('0 / 9')
     expect(page.get('h1').text()).toBe('Bumper Bastion')
     expect(page.find('section[aria-label="Aligned pinball table"]').exists()).toBe(true)
     expect(page.get('button[aria-label="Left flipper"]').text()).toContain('A')

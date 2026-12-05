@@ -45,3 +45,11 @@ output { display: block; color: #f3cb8b; font-weight: 650; font-size: clamp(0.7r
 }
 .controls button:last-child kbd { color: #f2c08a; border-color: #9a734e; background: #362d23; }
 .controls button[aria-pressed="true"] kbd { background: #556047; border-bottom-width: 1px; }
+
+.wave-readout {
+  position: absolute; top: 12%; right: 4.5%; width: 16%; text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.wave-readout div + div { margin-top: 1.4cqw; }
+.wave-readout dt { color: #a4b7aa; text-transform: uppercase; letter-spacing: 0.1em; font-size: clamp(0.55rem, 0.95cqw, 1rem); }
+.wave-readout dd { color: #eae5d2; font-weight: 650; font-size: clamp(0.8rem, 1.85cqw, 2rem); }

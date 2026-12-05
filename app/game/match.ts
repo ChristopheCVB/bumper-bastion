@@ -1,3 +1,5 @@
+import { createWave, marchSpeed, swarmerRadius, type Arrival, type Swarmer } from './wave'
+
 export const stepSeconds = 1 / 240
 export const table = { halfWidth: 3.65, top: -7.7, bottom: 7.45 }
 // Banks slope at 45 degrees from the side walls into the center Drain.
@@ -11,7 +13,7 @@ const gravity = 8.5
 
 export type Side = -1 | 1
 export type Trajectory = { x: number, z: number, vx: number, vz: number }
-export type Ball = Trajectory & { id: number, cradle: Side | null, cradleTime: number }
+export type Ball = Trajectory & { id: number, cradle: Side | null, cradleTime: number, swarmerContacts: Set<number> }
 
 function makeBumper(name: string, x: number, z: number, radius: number) {
   return { name, x, z, radius, tier: 0 }
@@ -76,10 +78,11 @@ function moveBall(ball: Trajectory) {
   }
 }
 
-export function createMatch(setup: { balls?: Trajectory[] } = {}) {
+export function createMatch(setup: { balls?: Trajectory[], swarmers?: Arrival[] } = {}) {
+  const wave = createWave(setup.swarmers)
   let nextId = 0
   function newBall(trajectory: Trajectory): Ball {
-    return { ...trajectory, id: ++nextId, cradle: null, cradleTime: 0 }
+    return { ...trajectory, id: ++nextId, cradle: null, cradleTime: 0, swarmerContacts: new Set() }
   }
   const balls = (setup.balls ?? []).map(newBall)
   const bumpers = [
@@ -90,7 +93,8 @@ export function createMatch(setup: { balls?: Trajectory[] } = {}) {
     makeBumper('Upper east', 2.25, -6.2, 0.53),
   ]
   const flippers = [makeFlipper(-1), makeFlipper(1)]
-  let phase: 'ready' | 'live' = balls.length ? 'live' : 'ready'
+  let gateHp = 6
+  let phase: 'ready' | 'live' | 'clear' | 'lost' = balls.length ? 'live' : 'ready'
   let status = 'Press A or D to launch'
 
   function feed(side: Side) {
@@ -105,7 +109,7 @@ export function createMatch(setup: { balls?: Trajectory[] } = {}) {
     flipper.down = down
     flipper.held = 0
     if (down && phase === 'ready') feed(side)
-    if (!down) {
+    if (!down && phase === 'live') {
       for (const ball of balls) {
         if (ball.cradle !== side) continue
         shoot(ball, side, aimAngle(ball), 22)
@@ -132,6 +136,36 @@ export function createMatch(setup: { balls?: Trajectory[] } = {}) {
     status = bumper.name + ' rebound'
   }
 
+  function hitSwarmer(ball: Ball, enemy: Swarmer) {
+    const x = ball.x - enemy.x
+    const z = ball.z - enemy.z
+    const distance = Math.hypot(x, z)
+    const reach = ballRadius + swarmerRadius
+    if (distance >= reach) {
+      ball.swarmerContacts.delete(enemy.id)
+      return
+    }
+    if (distance === 0 || ball.swarmerContacts.has(enemy.id)) return
+    const nx = x / distance
+    const nz = z / distance
+    const closing = (enemy.vx - ball.vx) * nx + (marchSpeed + enemy.vz - ball.vz) * nz
+    if (closing <= 0) return
+    if (wave.damage(enemy, closing / 12)) {
+      ball.vx *= 0.95
+      ball.vz *= 0.95
+      status = 'Swarmer crushed'
+      return
+    }
+    ball.swarmerContacts.add(enemy.id)
+    enemy.vx -= nx * closing * 0.35
+    enemy.vz -= nz * closing * 0.35
+    ball.x = enemy.x + nx * reach
+    ball.z = enemy.z + nz * reach
+    ball.vx = ball.vx * 0.96 + nx * closing * 0.08
+    ball.vz = ball.vz * 0.96 + nz * closing * 0.08
+    status = 'Glancing hit'
+  }
+
   function hitFlipper(ball: Ball, flipper: Flipper, rising: boolean) {
     if (ball.vz <= 0) return
     const dx = -flipper.side * Math.cos(flipper.angle)
@@ -152,12 +186,15 @@ export function createMatch(setup: { balls?: Trajectory[] } = {}) {
 
   function advance() {
     const rising = flippers.map(moveFlipper)
+    if (phase !== 'live') return
+    wave.advance(stepSeconds)
     for (const ball of balls) {
       if (ball.cradle) {
         ball.cradleTime += stepSeconds
         continue
       }
       moveBall(ball)
+      for (let i = wave.active.length - 1; i >= 0; i--) hitSwarmer(ball, wave.active[i]!)
       for (const bumper of bumpers) hitBumper(ball, bumper)
       flippers.forEach((flipper, i) => hitFlipper(ball, flipper, rising[i]!))
     }
@@ -169,12 +206,20 @@ export function createMatch(setup: { balls?: Trajectory[] } = {}) {
         status = 'Drained · press A or D to launch'
       }
     }
+    gateHp = Math.max(0, gateHp - wave.reachGate())
+    if (gateHp === 0) {
+      phase = 'lost'
+      status = 'Bastion Gate breached'
+    } else if (wave.resolved === wave.total) {
+      phase = 'clear'
+      status = 'Wave cleared'
+    }
   }
 
   function aimDots() {
     const dots: [number, number, number][] = []
     for (const ball of balls) {
-      if (!ball.cradle) continue
+      if (!ball.cradle || phase !== 'live') continue
       const preview = { ...ball }
       shoot(preview, ball.cradle, aimAngle(ball), 22)
       for (let tick = 1; tick <= 168; tick++) {
@@ -186,6 +231,6 @@ export function createMatch(setup: { balls?: Trajectory[] } = {}) {
     return dots
   }
 
-  return { balls, flippers, bumpers, flip, advance, aimDots, get phase() { return phase }, get status() { return status } }
+  return { wave, balls, flippers, bumpers, flip, advance, aimDots, get gateHp() { return gateHp }, get phase() { return phase }, get status() { return status } }
 }
 export type Match = ReturnType<typeof createMatch>

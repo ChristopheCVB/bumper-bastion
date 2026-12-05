@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { ballRadius, bankStartZ, batLength, batRadius, table, type Match } from '~/game/match'
 
+import { swarmerRadius } from '~/game/wave'
+
 const props = defineProps<{ game: Match, frame: number }>()
 const aimDots = computed(() => {
   // The match runs outside Vue. Sample its guide once for each rendered frame.
@@ -46,6 +48,10 @@ const bankLength = Math.SQRT2 * (table.bottom - bankStartZ)
       <TresMeshBasicMaterial :color="side === -1 ? '#6fe9d4' : '#f6b575'" />
     </TresMesh>
   </TresGroup>
+  <TresMesh v-for="pip in game.wave.total" :key="'wave' + pip" :position="[3.75, 0.48, 1.4 - pip * 0.4]">
+    <TresBoxGeometry :args="[0.14, 0.035, 0.23]" />
+    <TresMeshBasicMaterial :color="pip <= game.wave.resolved ? '#6fe9d4' : '#35453d'" />
+  </TresMesh>
   <TresMesh :position="[0, 0.14, -7.76]">
     <TresBoxGeometry :args="[7.7, 0.53, 0.22]" />
     <TresMeshStandardMaterial color="#6b563b" :metalness="0.72" :roughness="0.42" />
@@ -92,7 +98,7 @@ const bankLength = Math.SQRT2 * (table.bottom - bankStartZ)
     </TresMesh>
     <TresMesh v-for="pip in 6" :key="pip" :position="[(pip - 3.5) * 0.40, 0.41, 0]">
       <TresBoxGeometry :args="[0.28, 0.045, 0.27]" />
-      <TresMeshBasicMaterial color="#f5d485" />
+      <TresMeshBasicMaterial :color="pip <= game.gateHp ? '#f5d485' : '#382c26'" />
     </TresMesh>
   </TresGroup>
   <TresGroup v-for="flipper in game.flippers" :key="flipper.side" :position="[flipper.x, 0.20, flipper.z]" :rotation="[0, -flipper.side * flipper.angle, 0]">
@@ -110,6 +116,21 @@ const bankLength = Math.SQRT2 * (table.bottom - bankStartZ)
     <TresSphereGeometry :args="[0.045, 8, 6]" />
     <TresMeshBasicMaterial color="#fff8d5" />
   </TresMesh>
+
+  <TresGroup v-for="enemy in game.wave.active" :key="'swarmer' + enemy.id" :position="[enemy.x, 0.2, enemy.z]">
+    <TresMesh :scale="[0.84, 0.65, 1.05]">
+      <TresIcosahedronGeometry :args="[swarmerRadius, 0]" />
+      <TresMeshStandardMaterial :color="enemy.hp < 1 ? '#ffa078' : '#c54946'" :roughness="0.5" />
+    </TresMesh>
+    <TresMesh v-for="side in [-1, 1]" :key="side" :position="[side * 0.21, -0.035, 0.05]" :rotation="[0, side * 0.35, 0]">
+      <TresBoxGeometry :args="[0.085, 0.10, 0.32]" />
+      <TresMeshStandardMaterial color="#8c3739" />
+    </TresMesh>
+    <TresMesh :position="[0, 0.07, 0.19]">
+      <TresBoxGeometry :args="[0.22, 0.08, 0.10]" />
+      <TresMeshBasicMaterial color="#ffd8b5" />
+    </TresMesh>
+  </TresGroup>
 
   <TresMesh v-for="ball in game.balls" :key="ball.id" :position="[ball.x, ballRadius + 0.05, ball.z]">
     <TresSphereGeometry :args="[ballRadius, 24, 16]" />
