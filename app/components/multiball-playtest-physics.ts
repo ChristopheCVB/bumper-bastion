@@ -31,7 +31,6 @@ type Ball = {
   shot?: Shot
 }
 type ScrapShard = { id: number, x: number, z: number }
-type FadingBall = { id: number, x: number, z: number, left: number }
 type Phase = 'ready' | 'live' | 'relaunch' | 'clear' | 'lost'
 
 export function shotHeading(side: Side, angle: number, speed: number) {
@@ -55,10 +54,9 @@ type Swarmer = ReturnType<typeof makeSwarmer>
 
 type Slug = { id: number, x: number, z: number, vx: number, vz: number, left: number, tier: number }
 
-export function makeShotTable(chargeTarget: ChargeTarget = 3, activePickups: ActivePickups = 'bank') {
+export function makeShotTable(chargeTarget: ChargeTarget = 5, activePickups: ActivePickups = 'bank') {
   const balls: Ball[] = []
   const shards: ScrapShard[] = []
-  const fadingBalls: FadingBall[] = []
   let ballId = 0
   let shardId = 0
   const flippers = [makeFlipper(-1), makeFlipper(1)]
@@ -111,7 +109,8 @@ export function makeShotTable(chargeTarget: ChargeTarget = 3, activePickups: Act
   let activations = 0
   let multiballUntil = 0
   let shake = 0
-  let expiryCue = 0
+  let lastBallCue = 0
+  let settling = false
   let collectedFlash = 0
 
   function addBall(x: number, z: number, vx: number, vz: number, temporary = false) {
@@ -197,7 +196,8 @@ export function makeShotTable(chargeTarget: ChargeTarget = 3, activePickups: Act
     multiballUntil = time + multiballLength
     activations++
     shake = 0.34
-    expiryCue = 0
+    lastBallCue = 0
+    settling = false
     for (const side of [-1, 1]) {
       const x = Math.max(-3.1, Math.min(3.1, ball.x + side * 0.69))
       const z = Math.min(6.7, ball.z + 0.54)
@@ -206,26 +206,35 @@ export function makeShotTable(chargeTarget: ChargeTarget = 3, activePickups: Act
     sounds.push(262, 392, 523)
   }
 
+  function returnToSingleBall() {
+    if (balls.length !== 1 || multiballUntil > 0) return
+    balls[0]!.temporary = false
+    if (!settling) return
+    settling = false
+    lastBallCue = 1.45
+    sounds.push(255)
+  }
+
   function endMultiball() {
     multiballUntil = 0
-    if (balls.length === 0) return
-    const survivor = balls.find(ball => !ball.temporary) ?? balls[0]!
-    survivor.temporary = false
-    for (const ball of balls) {
-      if (ball === survivor) continue
-      fadingBalls.push({ id: ball.id, x: ball.x, z: ball.z, left: 0.42 })
-    }
-    balls.splice(0, balls.length, survivor)
-    expiryCue = 1.45
-    sounds.push(255)
+    settling = true
+    returnToSingleBall()
+  }
+
+  function canStartMultiball() {
+    return multiballUntil === 0 && balls.length === 1 && scrap >= chargeTarget
   }
 
   function resolveBallDrains() {
     for (let index = balls.length - 1; index >= 0; index--) {
       if (balls[index]!.z > table.bottom) balls.splice(index, 1)
     }
-    if (balls.length > 0) return
+    if (balls.length > 0) {
+      returnToSingleBall()
+      return
+    }
     multiballUntil = 0
+    settling = false
     loseGateHp()
     if (gateHp > 0) {
       phase = 'relaunch'
@@ -327,7 +336,7 @@ export function makeShotTable(chargeTarget: ChargeTarget = 3, activePickups: Act
       lastCombo = (shot.kind === 'tap' ? 'Tap → ' : 'Cradle → ') + bumper.name
       status = 'Crush + charge'
     }
-    if (scrap >= chargeTarget && multiballUntil === 0) startMultiball(ball)
+    if (canStartMultiball()) startMultiball(ball)
   }
 
   function hitSwarmer(ball: Ball, enemy: Swarmer) {
@@ -459,13 +468,8 @@ export function makeShotTable(chargeTarget: ChargeTarget = 3, activePickups: Act
     }
     gateFlash = Math.max(0, gateFlash - stepSeconds * 2.8)
     shake = Math.max(0, shake - stepSeconds)
-    expiryCue = Math.max(0, expiryCue - stepSeconds)
+    lastBallCue = Math.max(0, lastBallCue - stepSeconds)
     collectedFlash = Math.max(0, collectedFlash - stepSeconds)
-    for (let index = fadingBalls.length - 1; index >= 0; index--) {
-      const fading = fadingBalls[index]!
-      fading.left -= stepSeconds
-      if (fading.left <= 0) fadingBalls.splice(index, 1)
-    }
     const rising = flippers.map((flipper) => {
       if (flipper.down) flipper.held += stepSeconds
       const previous = flipper.angle
@@ -498,7 +502,7 @@ export function makeShotTable(chargeTarget: ChargeTarget = 3, activePickups: Act
     advanceSlugs()
     if (enemies.every(enemy => enemy.down)) {
       if (clearAt === Infinity) clearAt = time + 1.3
-      if (time >= clearAt && multiballUntil === 0) {
+      if (time >= clearAt && multiballUntil === 0 && !settling) {
         phase = 'clear'
         status = 'Wave cleared'
       }
@@ -508,7 +512,6 @@ export function makeShotTable(chargeTarget: ChargeTarget = 3, activePickups: Act
   return {
     balls,
     shards,
-    fadingBalls,
     chargeTarget,
     flippers,
     bumpers,
@@ -523,9 +526,10 @@ export function makeShotTable(chargeTarget: ChargeTarget = 3, activePickups: Act
     get pickups() { return pickups },
     get activations() { return activations },
     get multiball() { return Math.max(0, multiballUntil - time) },
-    get armed() { return multiballUntil === 0 && scrap >= chargeTarget },
+    get armed() { return canStartMultiball() },
     get shake() { return shake },
-    get expiryCue() { return expiryCue },
+    get settling() { return settling },
+    get lastBallCue() { return lastBallCue },
     get collectedFlash() { return collectedFlash },
     get phase() { return phase },
     get status() { return status },

@@ -5,7 +5,7 @@ import { gateMaxHp, makeShotTable, stepSeconds, type ActivePickups, type ChargeT
 
 const route = useRoute()
 const router = useRouter()
-const chargeTarget = computed<ChargeTarget>(() => route.query.charge === '5' ? 5 : 3)
+const chargeTarget = computed<ChargeTarget>(() => route.query.charge === '3' ? 3 : 5)
 const activePickups = computed<ActivePickups>(() => route.query.pickups === 'leave' ? 'leave' : 'bank')
 const cameraNudge = ref(true)
 const game = shallowRef(makeShotTable(chargeTarget.value, activePickups.value))
@@ -150,8 +150,9 @@ watch([chargeTarget, activePickups], resetTable)
           <span v-if="game.phase === 'relaunch'">Relaunch in {{ Math.ceil(game.relaunch) }} · {{ game.nextSide === -1 ? 'Left' : 'Right' }}</span>
           <span v-else-if="game.phase === 'lost' || game.phase === 'clear'">{{ game.status }}</span>
           <span v-else-if="game.multiball > 0" data-multiball>Multiball · {{ Math.ceil(game.multiball) }}s · {{ game.balls.length }} {{ game.balls.length === 1 ? 'ball' : 'balls' }}</span>
-          <span v-else-if="game.expiryCue > 0">Back to one ball</span>
+          <span v-else-if="game.settling" data-settling>Timer ended · {{ game.balls.length }} balls still in play</span>
           <span v-else-if="game.armed" data-armed>Meter full · Hit any bumper</span>
+          <span v-else-if="game.lastBallCue > 0">Back to one ball</span>
           <span v-else-if="game.collectedFlash > 0">Scrap collected</span>
           <span v-else>{{ game.status }}</span>
         </div>

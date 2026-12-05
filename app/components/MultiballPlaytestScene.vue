@@ -188,11 +188,4 @@ const aimDots = computed(() => {
     <TresSphereGeometry :args="[ballRadius, 20, 14]" />
     <TresMeshStandardMaterial :color="ball.temporary ? '#ffe4a3' : '#edfdf3'" :metalness="0.42" :roughness="0.22" :emissive="ball.temporary ? '#efb95d' : '#c9e6d6'" :emissive-intensity="0.48" />
   </TresMesh>
-  <TresMesh
-    v-for="ball in game.fadingBalls" :key="ball.id" :position="[ball.x, ballRadius + 0.018, ball.z]"
-    :scale="ball.left / 0.42"
-  >
-    <TresSphereGeometry :args="[ballRadius, 12, 8]" />
-    <TresMeshBasicMaterial color="#ffdc8a" :transparent="true" :opacity="ball.left / 0.42" :depth-write="false" />
-  </TresMesh>
 </template>
