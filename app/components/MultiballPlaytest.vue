@@ -145,13 +145,13 @@ watch([chargeTarget, activePickups], resetTable)
         <TresCanvas :camera="camera" clear-color="#111a17">
           <MultiballPlaytestScene :game="game" :frame="frame" />
         </TresCanvas>
-        <div class="stage-status" :data-frame="frame">
+        <div class="stage-status" :class="{ 'is-armed': game.armed }" :data-frame="frame">
           <span class="signal" :class="{ alarm: game.gateFlash > 0 }" />
           <span v-if="game.phase === 'relaunch'">Relaunch in {{ Math.ceil(game.relaunch) }} · {{ game.nextSide === -1 ? 'Left' : 'Right' }}</span>
           <span v-else-if="game.phase === 'lost' || game.phase === 'clear'">{{ game.status }}</span>
           <span v-else-if="game.multiball > 0" data-multiball>Multiball · {{ Math.ceil(game.multiball) }}s · {{ game.balls.length }} {{ game.balls.length === 1 ? 'ball' : 'balls' }}</span>
           <span v-else-if="game.settling" data-settling>Timer ended · {{ game.balls.length }} balls still in play</span>
-          <span v-else-if="game.armed" data-armed>Meter full · Hit any bumper</span>
+          <span v-else-if="game.armed" data-armed>Multiball ready · Hit any bumper</span>
           <span v-else-if="game.lastBallCue > 0">Back to one ball</span>
           <span v-else-if="game.collectedFlash > 0">Scrap collected</span>
           <span v-else>{{ game.status }}</span>
@@ -174,7 +174,7 @@ watch([chargeTarget, activePickups], resetTable)
       <aside class="settings" aria-label="Playtest controls">
         <section>
           <h2>Fill the apron lights</h2>
-          <p>Press <strong>A</strong> or <strong>D</strong> to launch. Knock over a red enemy, then roll the ball near the gold shard it drops. Once the lights flash, hit a round bumper to add two balls for ten seconds.</p>
+          <p>Press <strong>A</strong> or <strong>D</strong> to launch. Knock over a red enemy, then roll the ball near the gold shard it drops. When the bumpers light up, hit any one to release two extra balls.</p>
           <button type="button" class="replay-button" @click="practiceActivation">Try an activation</button>
           <p>This starts a practice wave with the meter one shard short. Watch the ball pick up the last shard and hit the Crown.</p>
         </section>
@@ -274,6 +274,7 @@ dd { color: #f2f6ec; font: 550 0.83rem ui-monospace, monospace; }
   .settings section + section { border-top: 0; }
 }
 .alarm { background: #f27b61; }
+.stage-status.is-armed { color: #b8ffde; border-color: #69c6a9; }
 .target-dot { background: #965941; }
 .target-dot.armed { background: #ffc474; }
 .settings .combo { color: #ffda8b; }

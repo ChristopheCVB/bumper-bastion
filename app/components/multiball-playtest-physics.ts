@@ -133,7 +133,7 @@ export function makeShotTable(chargeTarget: ChargeTarget = 5, activePickups: Act
 
   function prepareActivationPractice() {
     scrap = chargeTarget - 1
-    shards.push({ id: ++shardId, x: 0, z: -3.1 })
+    shards.push({ id: ++shardId, x: 0, z: -0.8 })
     addBall(0, 0.4, 0, -16)
     phase = 'live'
     status = 'One shard to arm multiball'
@@ -186,7 +186,8 @@ export function makeShotTable(chargeTarget: ChargeTarget = 5, activePickups: Act
       scrap++
       pickups++
       collectedFlash = 0.24
-      sounds.push(scrap === chargeTarget ? 1000 : 590 + scrap * 50)
+      if (canStartMultiball()) sounds.push(660, 990)
+      else sounds.push(590 + scrap * 50)
       if (scrap >= chargeTarget) break
     }
   }
@@ -212,7 +213,8 @@ export function makeShotTable(chargeTarget: ChargeTarget = 5, activePickups: Act
     if (!settling) return
     settling = false
     lastBallCue = 1.45
-    sounds.push(255)
+    if (canStartMultiball()) sounds.push(660, 990)
+    else sounds.push(255)
   }
 
   function endMultiball() {

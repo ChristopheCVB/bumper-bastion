@@ -92,6 +92,10 @@ const aimDots = computed(() => {
       <TresSphereGeometry :args="[0.063, 8, 6]" />
       <TresMeshBasicMaterial :color="bumper.tier === 3 || (bumper.hits % 3) >= pip ? '#ffe4a3' : '#583022'" />
     </TresMesh>
+    <TresMesh v-if="game.armed" :position="[0, 0.082, 0]" :rotation="[-Math.PI / 2, 0, 0]">
+      <TresRingGeometry :args="[bumper.radius + 0.16, bumper.radius + 0.27, 32]" />
+      <TresMeshBasicMaterial color="#a8ffe1" :transparent="true" :opacity="0.74 + Math.sin(frame / 3) * 0.23" :depth-write="false" />
+    </TresMesh>
     <TresMesh
       :visible="bumper.flash > 0" :position="[0, 0.058, 0]"
       :rotation="[-Math.PI / 2, 0, 0]" :scale="1 + (1 - bumper.flash) * 0.9"
