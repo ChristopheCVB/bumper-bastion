@@ -1,12 +1,15 @@
 <script setup lang="ts">
 import { PerspectiveCamera } from 'three'
+import { playChime } from '~/game/chime'
 import { createTableAudio } from '~/game/audio'
 import { createMatch, stepSeconds, type Side } from '~/game/match'
 
 useSeoMeta({ title: 'Bumper Bastion' })
 const sides = [-1, 1] as const
-const game = shallowRef(createMatch())
 const audio = createTableAudio()
+const game = shallowRef(createMatch({
+  onBounce: frequency => audio.withContext(context => playChime(context, frequency)),
+}))
 const frame = ref(0)
 const camera = new PerspectiveCamera(38, 16 / 9, 0.1, 100)
 camera.position.set(0, 22, 14.5)
