@@ -1,7 +1,9 @@
 export const marchSpeed = 0.6
 export const swarmerRadius = 0.31
-export type Arrival = { x: number, z: number, arrives?: number, role?: 'Shieldbearer' | 'Swarmer' }
-export type Swarmer = { id: number, x: number, z: number, role: 'Shieldbearer' | 'Swarmer', armored: boolean, hp: number, vx: number, vz: number }
+type EnemyRole = 'Swarmer' | 'Web-Sapper' | 'Shieldbearer'
+type CannonLane = 'West' | 'East'
+export type Arrival = { x: number, z: number, arrives?: number, role?: EnemyRole, target?: CannonLane }
+export type Enemy = { id: number, x: number, z: number, hp: number, vx: number, vz: number, role: EnemyRole, armored: boolean, target?: CannonLane }
 
 const openingRoutes = [
   { x: 0, z: -3.3 }, { x: 0, z: -4.1 }, { x: 0, z: -4.9 },
@@ -13,16 +15,16 @@ const formation: Arrival[] = Array.from({ length: 24 }, (_, i) => {
   return { x: mirror ? -point.x : point.x, z: point.z, arrives: Math.floor(i / 3) * 20 / 7 }
 })
 
-export function createWave(arrivals: Arrival[] = formation, onDefeat?: (enemy: Swarmer) => void) {
-  const active: Swarmer[] = []
-  let pending: (Swarmer & { arrives: number })[] = []
+export function createWave(arrivals: Arrival[] = formation, onDefeat?: (enemy: Enemy) => void) {
+  const active: Enemy[] = []
+  let pending: (Enemy & { arrives: number })[] = []
   let nextId = 0
   let total = 0
   let time = 0
   let defeated = 0
 
-  function newEnemy({ x, z, role = 'Swarmer' }: Arrival): Swarmer {
-    return { id: nextId++, x, z, role, armored: role === 'Shieldbearer', hp: 1, vx: 0, vz: 0 }
+  function newEnemy({ x, z, role = 'Swarmer', target }: Arrival): Enemy {
+    return { id: nextId++, x, z, role, target, armored: role === 'Shieldbearer', hp: 1, vx: 0, vz: 0 }
   }
 
   function reinforce(group: Arrival[]) {
@@ -53,7 +55,7 @@ export function createWave(arrivals: Arrival[] = formation, onDefeat?: (enemy: S
     }
   }
 
-  function damage(enemy: Swarmer, amount: number) {
+  function damage(enemy: Enemy, amount: number) {
     enemy.hp -= amount
     if (enemy.hp > 0) return false
     active.splice(active.indexOf(enemy), 1)
