@@ -27,3 +27,22 @@ it.each(['KeyA', 'KeyD'])('%s launches a ball from the normal entry', async (cod
     page.unmount()
   }
 })
+
+it.each([
+  ['KeyA', 'Left flipper', 'ctrlKey'],
+  ['KeyD', 'Right flipper', 'altKey'],
+  ['KeyA', 'Left flipper', 'metaKey'],
+])('releases %s when %s is held and the keyup has %s', async (code, label, modifier) => {
+  const page = await mountSuspended(App, { global: { stubs: { TresCanvas: true } } })
+  try {
+    const flipper = page.get('button[aria-label="' + label + '"]')
+    window.dispatchEvent(new KeyboardEvent('keydown', { code }))
+    await page.vm.$nextTick()
+    expect(flipper.attributes('aria-pressed')).toBe('true')
+    window.dispatchEvent(new KeyboardEvent('keyup', { code, [modifier]: true }))
+    await page.vm.$nextTick()
+    expect(flipper.attributes('aria-pressed')).toBe('false')
+  } finally {
+    page.unmount()
+  }
+})

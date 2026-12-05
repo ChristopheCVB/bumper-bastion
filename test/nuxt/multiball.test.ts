@@ -86,7 +86,7 @@ it.each([true, false])('banked scrap rearms on the later of timer expiry and the
   expect(match.multiballSeconds).toBe(10)
 })
 
-it('draining every Multiball together ends the timer and applies one last-ball drain penalty before Relaunch', () => {
+it('draining all Live balls together ends Multiball and applies one drain penalty before Relaunch', () => {
   const match = chargeMeter()
   rebound(match)
   for (const ball of match.balls) Object.assign(ball, { x: 0, z: 8, vx: 0, vz: 12 })

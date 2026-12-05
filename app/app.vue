@@ -2,7 +2,7 @@
 import { PerspectiveCamera } from 'three'
 import { playChime } from '~/game/chime'
 import { createTableAudio } from '~/game/audio'
-import { createMatch, multiballDuration, stepSeconds, type Side } from '~/game/match'
+import { createMatch, gateMaxHp, multiballDuration, stepSeconds, type Side } from '~/game/match'
 import { meterCapacity } from '~/game/scrap'
 
 useSeoMeta({ title: 'Bumper Bastion' })
@@ -30,11 +30,13 @@ function setFlipper(side: Side, source: string, down: boolean) {
   triggerRef(game)
 }
 function changeKey(event: KeyboardEvent) {
-  if (event.altKey || event.ctrlKey || event.metaKey || event.repeat) return
   const side = event.code === 'KeyA' ? -1 : event.code === 'KeyD' ? 1 : undefined
   if (!side) return
+  const down = event.type === 'keydown'
+  if (down && (event.altKey || event.ctrlKey || event.metaKey || event.repeat)) return
+  if (!down && !inputs[side]!.has(event.code)) return
   event.preventDefault()
-  setFlipper(side, event.code, event.type === 'keydown')
+  setFlipper(side, event.code, down)
 }
 function resetKeys() {
   for (const side of sides) {
@@ -98,7 +100,7 @@ onBeforeUnmount(() => {
       </TresCanvas>
       <header class="table-title"><h1>Bumper Bastion</h1></header>
       <dl class="wave-readout">
-        <div aria-label="Bastion Gate HP"><dt>Gate HP</dt><dd>{{ game.gateHp }} / 6</dd></div>
+        <div aria-label="Bastion Gate HP"><dt>Gate HP</dt><dd>{{ game.gateHp }} / {{ gateMaxHp }}</dd></div>
         <div aria-label="Wave progress"><dt>Wave progress</dt><dd>{{ game.wave.resolved }} / {{ game.wave.total }}</dd></div>
         <div aria-label="Multiball meter"><dt>Multiball meter</dt><dd>{{ game.meter }} / {{ meterCapacity }}</dd></div>
       </dl>

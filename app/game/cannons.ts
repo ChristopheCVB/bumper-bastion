@@ -1,7 +1,22 @@
 import { swarmerRadius, type Swarmer, type createWave } from './wave'
 
+export const impactsPerTier = 3
+const highestTier = 3
+export const fullUpgradeImpacts = highestTier * impactsPerTier
+
+export function bumperTier(impacts: number) {
+  return Math.min(highestTier, Math.floor(impacts / impactsPerTier))
+}
+
+export function bumperCharge(impacts: number) {
+  return impacts >= fullUpgradeImpacts ? impactsPerTier : impacts % impactsPerTier
+}
+
 export function makeBumper(name: string, x: number, z: number, radius: number) {
-  return { name, x, z, radius, tier: 0, impacts: 0, yaw: 0, pulse: 0, nextShot: Infinity }
+  return {
+    name, x, z, radius, impacts: 0, yaw: 0, pulse: 0, nextShot: Infinity,
+    get tier() { return bumperTier(this.impacts) },
+  }
 }
 export type Bumper = ReturnType<typeof makeBumper>
 type Slug = { id: number, x: number, z: number, vx: number, vz: number, tier: number }
@@ -38,7 +53,6 @@ export function createCannons(wave: ReturnType<typeof createWave>, stepSeconds: 
   function impact(bumper: Bumper) {
     bumper.pulse = 1
     bumper.impacts++
-    bumper.tier = Math.min(3, Math.floor(bumper.impacts / 3))
     if (bumper.tier) {
       bumper.nextShot = tick + intervalTicks
       fire(bumper)

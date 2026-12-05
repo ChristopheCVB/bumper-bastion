@@ -3,6 +3,7 @@ import { createScrap, meterCapacity } from './scrap'
 import { createWave, marchSpeed, swarmerRadius, type Arrival, type Swarmer } from './wave'
 
 export const multiballDuration = 10
+export const gateMaxHp = 6
 export const stepSeconds = 1 / 240
 export const table = { halfWidth: 3.65, top: -7.7, bottom: 7.45 }
 // Banks slope at 45 degrees from the side walls into the center Drain.
@@ -37,9 +38,10 @@ function shoot(ball: Trajectory, side: Side, angle: number, speed: number) {
   ball.vz = -Math.cos(angle) * speed
 }
 
-function aimAngle(ball: Ball) {
+function shootFromCradle(ball: Ball, side: Side) {
   const phase = ((ball.cradleTime + 0.27) % 1.8) / 0.9
-  return 0.05 + (1 - Math.abs(phase - 1)) * 0.93
+  const angle = 0.05 + (1 - Math.abs(phase - 1)) * 0.93
+  shoot(ball, side, angle, 22)
 }
 
 function moveBall(ball: Trajectory) {
@@ -94,7 +96,7 @@ export function createMatch(setup: { balls?: Trajectory[], swarmers?: Arrival[],
   ]
   const flippers = [makeFlipper(-1), makeFlipper(1)]
   let hitStopTicks = 0
-  let gateHp = 6
+  let gateHp = gateMaxHp
   let relaunchSide: Side = -1
   let relaunchTicks = 0
   let phase: 'ready' | 'live' | 'relaunch' | 'clear' | 'lost' = balls.length ? 'live' : 'ready'
@@ -132,7 +134,7 @@ export function createMatch(setup: { balls?: Trajectory[], swarmers?: Arrival[],
     if (!down && phase === 'live') {
       for (const ball of balls) {
         if (ball.cradle !== side) continue
-        shoot(ball, side, aimAngle(ball), 22)
+        shootFromCradle(ball, side)
         ball.cradle = null
         status = 'Cradle release'
       }
@@ -266,7 +268,7 @@ export function createMatch(setup: { balls?: Trajectory[], swarmers?: Arrival[],
     for (const ball of balls) {
       if (!ball.cradle || phase !== 'live') continue
       const preview = { ...ball }
-      shoot(preview, ball.cradle, aimAngle(ball), 22)
+      shootFromCradle(preview, ball.cradle)
       for (let tick = 1; tick <= 168; tick++) {
         moveBall(preview)
         if (preview.vz >= 0) break
