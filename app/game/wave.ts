@@ -21,13 +21,22 @@ export function createWave(arrivals: Arrival[] = formation, onDefeat?: (enemy: S
   let time = 0
   let defeated = 0
 
+  function newEnemy({ x, z, role }: Arrival): Swarmer {
+    return { id: nextId++, x, z, armored: role === 'Shieldbearer', hp: 1, vx: 0, vz: 0 }
+  }
+
+  function reinforce(group: Arrival[]) {
+    for (const arrival of group) active.push(newEnemy(arrival))
+    total += group.length
+  }
+
   function start(roster: Arrival[]) {
     active.length = 0
     total = roster.length
     time = 0
     defeated = 0
-    pending = roster.map(({ x, z, role, arrives = 0 }) => ({
-      id: nextId++, x, z, arrives, armored: role === 'Shieldbearer', hp: 1, vx: 0, vz: 0,
+    pending = roster.map(arrival => ({
+      ...newEnemy(arrival), arrives: arrival.arrives ?? 0,
     })).sort((a, b) => a.arrives - b.arrives)
   }
   start(arrivals)
@@ -64,7 +73,7 @@ export function createWave(arrivals: Arrival[] = formation, onDefeat?: (enemy: S
   }
 
   return {
-    active, advance, damage, reachGate, start,
+    active, advance, damage, reachGate, start, reinforce,
     get total() { return total },
     get defeated() { return defeated },
     get resolved() { return total - active.length - pending.length },
