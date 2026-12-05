@@ -6,11 +6,11 @@ function advance(match: Match, ticks: number) {
   for (let i = 0; i < ticks; i++) match.advance()
 }
 
-function chargeMeter(arrivals: Arrival[] = []) {
+function chargeMeter(arrivals: Arrival[] = [], pickups = 16) {
   const match = createMatch({
     balls: [{ x: 0, z: 4.5, vx: 0, vz: -28 }],
     swarmers: [
-      ...Array.from({ length: 5 }, () => ({ x: 0, z: 4 })),
+      ...Array.from({ length: pickups }, () => ({ x: 0, z: 4 })),
       ...arrivals,
       { x: 1.5, z: -6, arrives: 30 },
     ],
@@ -24,20 +24,16 @@ function rebound(match: Match) {
   match.advance()
 }
 
-it('five Scrap Shards arm Multiball until the next Bumper impact spends the meter on two extra Live balls', () => {
-  const match = createMatch()
-  match.flip(-1, true)
-  advance(match, 488)
-  match.flip(-1, false)
-  match.flip(-1, true)
-  match.flip(1, true)
-  advance(match, 599)
-  match.flip(1, false)
-  for (let i = 0; i < 720 && !match.armed; i++) match.advance()
-  expect(match.meter).toBe(5)
+it('15 Scrap Shards leave a single Live ball charging and 16 arm its next Bumper impact', () => {
+  const match = chargeMeter([{ x: 1.8, z: 2, arrives: 0.23 }], 15)
+  expect(match.meter).toBe(15)
+  expect(match.armed).toBe(false)
+  Object.assign(match.balls[0]!, { x: 1.8, z: 2.5, vx: 0, vz: -28 })
+  advance(match, 54)
+  expect(match.meter).toBe(16)
   expect(match.armed).toBe(true)
   expect(match.balls).toHaveLength(1)
-  for (let i = 0; i < 240 && match.armed; i++) match.advance()
+  rebound(match)
   expect(match.meter).toBe(0)
   expect(match.armed).toBe(false)
   expect(match.balls).toHaveLength(3)
@@ -45,11 +41,11 @@ it('five Scrap Shards arm Multiball until the next Bumper impact spends the mete
 })
 
 it.each([true, false])('banked scrap rearms on the later of timer expiry and the return to one ball (drain early: %s)', (drainEarly) => {
-  const match = chargeMeter(Array.from({ length: 5 }, () => ({ x: 1.8, z: 2, arrives: 0.23 })))
+  const match = chargeMeter(Array.from({ length: 16 }, () => ({ x: 1.8, z: 2, arrives: 0.23 })))
   rebound(match)
   Object.assign(match.balls[2]!, { x: 1.8, z: 2.5, vx: 0, vz: -28 })
   advance(match, 54)
-  expect(match.meter).toBe(5)
+  expect(match.meter).toBe(16)
   expect(match.armed).toBe(false)
 
   // Catch two balls on the flippers, then let the third fall through the Drain.
@@ -98,4 +94,37 @@ it('draining all Live balls together ends Multiball and applies one drain penalt
   advance(match, 480)
   expect(match.phase).toBe('live')
   expect(match.balls).toHaveLength(1)
+})
+
+function playOpeningShots(cradleTicks: number) {
+  const match = createMatch()
+  match.flip(-1, true)
+  match.flip(1, true)
+  let armedBeforeImpact = false
+  for (let tick = 0; tick < 14400 && match.wave.resolved < 24 && match.multiballSeconds === 0; tick++) {
+    const ball = match.balls[0]
+    if (ball?.cradle && ball.cradleTime >= cradleTicks / 240) {
+      const side = ball.cradle
+      match.flip(side, false)
+      match.flip(side, true)
+    }
+    armedBeforeImpact = match.armed
+    match.advance()
+  }
+  return { match, armedBeforeImpact }
+}
+
+it('activates Multiball in the opening wave using flipper shots', () => {
+  const { match, armedBeforeImpact } = playOpeningShots(1)
+  expect(armedBeforeImpact).toBe(true)
+  expect(match.balls).toHaveLength(3)
+  expect(match.multiballSeconds).toBe(10)
+  expect(match.meter).toBe(0)
+})
+
+it('can clear the opening wave with the Gate intact before activating Multiball', () => {
+  const { match } = playOpeningShots(2)
+  expect(match.wave.resolved).toBe(24)
+  expect(match.gateHp).toBeGreaterThan(0)
+  expect(match.multiballSeconds).toBe(0)
 })

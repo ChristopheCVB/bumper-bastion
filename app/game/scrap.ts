@@ -2,10 +2,10 @@ import type { Ball } from './match'
 import type { Swarmer } from './wave'
 
 type Shard = { id: number, x: number, z: number, ball?: Ball, remaining: number }
-export const meterCapacity = 5
+export const meterCapacity = 16
 const pullSeconds = 0.22
 
-export function createScrap() {
+export function createScrap(capacity = meterCapacity) {
   const shards: Shard[] = []
   let meter = 0
 
@@ -16,7 +16,7 @@ export function createScrap() {
   function collect(balls: Ball[], seconds: number) {
     for (let i = shards.length - 1; i >= 0; i--) {
       const shard = shards[i]!
-      if (meter === meterCapacity) {
+      if (meter === capacity) {
         shard.ball = undefined
         continue
       }
