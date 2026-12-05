@@ -1,5 +1,4 @@
 @import "tailwindcss";
-@import "@nuxt/ui";
 
 @theme {
   --font-sans: "Barlow", system-ui, sans-serif;
