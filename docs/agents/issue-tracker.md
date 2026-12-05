@@ -2,7 +2,7 @@
 
 Track issues and specs in GitHub Issues. Use `gh` from this checkout.
 Before creating an issue, verify the target with `gh repo view --json nameWithOwner`.
-The expected repo is `ChristopheCVB/carpark`.
+The expected repo is `ChristopheCVB/bumper-bastion`.
 
 ## Issue operations
 

@@ -65,15 +65,15 @@ jobs:
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
-          tags: carpark:ci
+          tags: bumper-bastion:ci
           load: true
           push: false
-          cache-from: type=gha,scope=carpark-image
-          cache-to: type=gha,scope=carpark-image,mode=max
+          cache-from: type=gha,scope=bumper-bastion-image
+          cache-to: type=gha,scope=bumper-bastion-image,mode=max
 
-      - name: Smoke-test Carpark over HTTP
+      - name: Smoke-test Bumper Bastion over HTTP
         run: |
-          container_id=$(docker run --pull never --detach --publish 127.0.0.1::3000 carpark:ci)
+          container_id=$(docker run --pull never --detach --publish 127.0.0.1::3000 bumper-bastion:ci)
           cleanup() {
             if [[ $? -ne 0 ]]; then
               docker logs "$container_id" >&2 || true
@@ -85,11 +85,11 @@ jobs:
           address=$(docker port "$container_id" 3000/tcp)
           for attempt in {1..15}; do
             if response_with_status=$(curl --fail --silent --max-time 2 --write-out '\n%{http_code}' "http://$address/") &&
-               [[ "$response_with_status" == *Carpark* && "$response_with_status" == *$'\n'2[0-9][0-9] ]]; then
+               [[ "$response_with_status" == *"Bumper Bastion"* && "$response_with_status" == *$'\n'2[0-9][0-9] ]]; then
               exit 0
             fi
             sleep 1
           done
 
-          echo "Carpark did not serve its starter page at http://$address/." >&2
+          echo "Bumper Bastion did not serve its starter page at http://$address/." >&2
           exit 1

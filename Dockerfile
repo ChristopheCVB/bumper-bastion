@@ -2,8 +2,8 @@ FROM node:26.14.0-bookworm-slim AS base
 
 WORKDIR /app
 
-RUN --mount=type=bind,source=package.json,target=/tmp/carpark-package.json \
-    node -e "require('node:assert/strict').equal(process.versions.node, require('/tmp/carpark-package.json').engines.node, 'Node image version must match package.json engines.node')"
+RUN --mount=type=bind,source=package.json,target=/tmp/bumper-bastion-package.json \
+    node -e "require('node:assert/strict').equal(process.versions.node, require('/tmp/bumper-bastion-package.json').engines.node, 'Node image version must match package.json engines.node')"
 
 FROM base AS build
 
