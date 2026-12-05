@@ -66,7 +66,7 @@ export function createCannons(wave: ReturnType<typeof createWave>, stepSeconds: 
       slug.x += slug.vx * stepSeconds
       slug.z += slug.vz * stepSeconds
       const target = wave.active.find(enemy => Math.hypot(enemy.x - slug.x, enemy.z - slug.z) < swarmerRadius + 0.1)
-      if (target) {
+      if (target && !(target.armored && slug.vz < 0)) {
         const defeated = wave.damage(target, 0.35 + slug.tier * 0.18)
         if (!defeated && slug.tier === 3) {
           target.vx += slug.vx * 0.2
