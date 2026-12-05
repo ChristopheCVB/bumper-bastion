@@ -1,7 +1,96 @@
+<script setup lang="ts">
+import { PerspectiveCamera } from 'three'
+import { createMatch, stepSeconds, type Side } from '~/game/match'
+
+useSeoMeta({ title: 'Bumper Bastion' })
+const sides = [-1, 1] as const
+const game = shallowRef(createMatch())
+const frame = ref(0)
+const camera = new PerspectiveCamera(38, 16 / 9, 0.1, 100)
+camera.position.set(0, 22, 14.5)
+camera.lookAt(0, 0, 1.65)
+
+const inputs = { [-1]: new Set<string>(), [1]: new Set<string>() }
+function setFlipper(side: Side, source: string, down: boolean) {
+  const sources = inputs[side]!
+  if (down) sources.add(source)
+  else sources.delete(source)
+  game.value.flip(side, sources.size > 0)
+  frame.value++
+  triggerRef(game)
+}
+function changeKey(event: KeyboardEvent) {
+  if (event.altKey || event.ctrlKey || event.metaKey || event.repeat) return
+  const side = event.code === 'KeyA' ? -1 : event.code === 'KeyD' ? 1 : undefined
+  if (!side) return
+  event.preventDefault()
+  setFlipper(side, event.code, event.type === 'keydown')
+}
+function resetKeys() {
+  for (const side of sides) {
+    inputs[side]!.clear()
+    game.value.flip(side, false)
+  }
+  frame.value++
+  triggerRef(game)
+}
+function pressPointer(event: PointerEvent, side: Side) {
+  const button = event.currentTarget as HTMLElement
+  button.setPointerCapture(event.pointerId)
+  setFlipper(side, String(event.pointerId), true)
+}
+
+let animation = 0
+onMounted(() => {
+  let previous = performance.now()
+  let accumulator = 0
+  function tick(now: number) {
+    accumulator += Math.min((now - previous) / 1000, 0.1)
+    previous = now
+    while (accumulator >= stepSeconds) {
+      game.value.advance()
+      accumulator -= stepSeconds
+    }
+    frame.value++
+    triggerRef(game)
+    animation = requestAnimationFrame(tick)
+  }
+  animation = requestAnimationFrame(tick)
+  window.addEventListener('keydown', changeKey)
+  window.addEventListener('keyup', changeKey)
+  window.addEventListener('blur', resetKeys)
+})
+onBeforeUnmount(() => {
+  cancelAnimationFrame(animation)
+  window.removeEventListener('keydown', changeKey)
+  window.removeEventListener('keyup', changeKey)
+  window.removeEventListener('blur', resetKeys)
+})
+</script>
+
 <template>
-  <UApp>
-    <UContainer as="main" class="py-12">
-      <h1 class="text-3xl font-semibold">Bumper Bastion</h1>
-    </UContainer>
-  </UApp>
+  <main>
+    <section class="table-frame" aria-label="Aligned pinball table">
+      <TresCanvas :camera="camera" clear-color="#111b19" :dpr="[1, 1.5]">
+        <BastionPlayfield :game="game" :frame="frame" />
+      </TresCanvas>
+      <header class="table-title"><h1>Bumper Bastion</h1></header>
+      <div class="table-readout">
+        <output>{{ game.status }}</output>
+        <p>Tap as the ball arrives. Hold early to aim, then release to shoot.</p>
+      </div>
+      <div class="controls">
+        <button
+          v-for="(side, index) in sides" :key="side" type="button" :aria-pressed="game.flippers[index]?.down"
+          :aria-label="side === -1 ? 'Left flipper' : 'Right flipper'"
+          @pointerdown.prevent="pressPointer($event, side)" @lostpointercapture="setFlipper(side, String($event.pointerId), false)"
+          @keydown.space.enter.prevent="setFlipper(side, $event.code, true)"
+          @keyup.space.enter.prevent="setFlipper(side, $event.code, false)"
+          @blur="setFlipper(side, 'Space', false); setFlipper(side, 'Enter', false)"
+        >
+          <kbd>{{ side === -1 ? 'A' : 'D' }}</kbd> {{ side === -1 ? 'Left flipper' : 'Right flipper' }}
+        </button>
+      </div>
+    </section>
+  </main>
 </template>

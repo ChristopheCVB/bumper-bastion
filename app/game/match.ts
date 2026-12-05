@@ -1,0 +1,191 @@
+export const stepSeconds = 1 / 240
+export const table = { halfWidth: 3.65, top: -7.7, bottom: 7.45 }
+// Banks slope at 45 degrees from the side walls into the center Drain.
+export const bankStartZ = 4.65
+export const ballRadius = 0.23
+export const batRadius = 0.14
+export const batLength = 1.94
+const restAngle = -0.31
+const raisedAngle = 0.83
+const gravity = 8.5
+
+export type Side = -1 | 1
+export type Trajectory = { x: number, z: number, vx: number, vz: number }
+export type Ball = Trajectory & { id: number, cradle: Side | null, cradleTime: number }
+
+function makeBumper(name: string, x: number, z: number, radius: number) {
+  return { name, x, z, radius, tier: 0 }
+}
+export type Bumper = ReturnType<typeof makeBumper>
+
+function makeFlipper(side: Side) {
+  return { side, x: side * 2.45, z: 6.03, angle: restAngle, held: 0, down: false }
+}
+type Flipper = ReturnType<typeof makeFlipper>
+
+function moveFlipper(flipper: Flipper) {
+  if (flipper.down) flipper.held += stepSeconds
+  const previous = flipper.angle
+  const target = flipper.down ? raisedAngle : restAngle
+  const travel = (flipper.down ? 34 : 24) * stepSeconds
+  flipper.angle += Math.max(-travel, Math.min(travel, target - previous))
+  return flipper.angle > previous
+}
+
+function shoot(ball: Trajectory, side: Side, angle: number, speed: number) {
+  ball.vx = -side * Math.sin(angle) * speed
+  ball.vz = -Math.cos(angle) * speed
+}
+
+function aimAngle(ball: Ball) {
+  const phase = ((ball.cradleTime + 0.27) % 1.8) / 0.9
+  return 0.05 + (1 - Math.abs(phase - 1)) * 0.93
+}
+
+function moveBall(ball: Trajectory) {
+  ball.vz += gravity * stepSeconds
+  const speed = Math.hypot(ball.vx, ball.vz)
+  if (speed > 29) {
+    ball.vx *= 29 / speed
+    ball.vz *= 29 / speed
+  }
+  ball.x += ball.vx * stepSeconds
+  ball.z += ball.vz * stepSeconds
+  const wall = table.halfWidth - ballRadius
+  if (Math.abs(ball.x) > wall) {
+    ball.x = Math.sign(ball.x) * wall
+    ball.vx = -Math.sign(ball.x) * Math.abs(ball.vx) * 0.94
+  }
+  if (ball.z >= bankStartZ - ballRadius) {
+    const side = Math.sign(ball.x)
+    const clearance = (table.halfWidth + bankStartZ - Math.abs(ball.x) - ball.z) / Math.SQRT2
+    if (clearance < ballRadius && Math.abs(ball.x) > 0.8) {
+      const correction = (ballRadius - clearance) / Math.SQRT2
+      ball.x -= side * correction
+      ball.z -= correction
+      const closing = (side * ball.vx + ball.vz) / Math.SQRT2
+      if (closing > 0) {
+        ball.vx -= side * 1.8 * closing / Math.SQRT2
+        ball.vz -= 1.8 * closing / Math.SQRT2
+      }
+    }
+  }
+  if (ball.z < table.top + ballRadius) {
+    ball.z = table.top + ballRadius
+    ball.vz = Math.abs(ball.vz) * 0.9
+  }
+}
+
+export function createMatch(setup: { balls?: Trajectory[] } = {}) {
+  let nextId = 0
+  function newBall(trajectory: Trajectory): Ball {
+    return { ...trajectory, id: ++nextId, cradle: null, cradleTime: 0 }
+  }
+  const balls = (setup.balls ?? []).map(newBall)
+  const bumpers = [
+    makeBumper('West', -2.35, -3.1, 0.64),
+    makeBumper('Crown', 0, -5.95, 0.68),
+    makeBumper('East', 2.35, -3.1, 0.64),
+    makeBumper('Upper west', -2.25, -6.2, 0.53),
+    makeBumper('Upper east', 2.25, -6.2, 0.53),
+  ]
+  const flippers = [makeFlipper(-1), makeFlipper(1)]
+  let phase: 'ready' | 'live' = balls.length ? 'live' : 'ready'
+  let status = 'Press A or D to launch'
+
+  function feed(side: Side) {
+    balls.push(newBall({ x: side * 1.87, z: -0.15, vx: 0, vz: 5.4 }))
+    phase = 'live'
+    status = 'Ball incoming'
+  }
+
+  function flip(side: Side, down: boolean) {
+    const flipper = flippers[side === -1 ? 0 : 1]!
+    if (flipper.down === down) return
+    flipper.down = down
+    flipper.held = 0
+    if (down && phase === 'ready') feed(side)
+    if (!down) {
+      for (const ball of balls) {
+        if (ball.cradle !== side) continue
+        shoot(ball, side, aimAngle(ball), 22)
+        ball.cradle = null
+        status = 'Cradle release'
+      }
+    }
+  }
+
+  function hitBumper(ball: Ball, bumper: Bumper) {
+    const x = ball.x - bumper.x
+    const z = ball.z - bumper.z
+    const distance = Math.hypot(x, z)
+    const reach = bumper.radius + ballRadius
+    if (distance >= reach || distance === 0) return
+    const nx = x / distance
+    const nz = z / distance
+    ball.x = bumper.x + nx * reach
+    ball.z = bumper.z + nz * reach
+    const normalSpeed = ball.vx * nx + ball.vz * nz
+    if (normalSpeed >= 0) return
+    ball.vx -= (2 * normalSpeed - 1.2) * nx
+    ball.vz -= (2 * normalSpeed - 1.2) * nz
+    status = bumper.name + ' rebound'
+  }
+
+  function hitFlipper(ball: Ball, flipper: Flipper, rising: boolean) {
+    if (ball.vz <= 0) return
+    const dx = -flipper.side * Math.cos(flipper.angle)
+    const dz = -Math.sin(flipper.angle)
+    const x = ball.x - flipper.x
+    const z = ball.z - flipper.z
+    const along = Math.max(0, Math.min(batLength, x * dx + z * dz))
+    if (Math.hypot(x - along * dx, z - along * dz) > ballRadius + batRadius) return
+    if (flipper.down && flipper.held >= 0.15 && ball.vz < 13 && !balls.some(other => other.cradle === flipper.side)) {
+      Object.assign(ball, { x: flipper.side * 1.83, z: 5.05, vx: 0, vz: 0, cradle: flipper.side, cradleTime: 0 })
+      status = 'Cradled'
+      return
+    }
+    shoot(ball, flipper.side, 0.08 + along / batLength * 0.96, rising ? 26 : 9)
+    ball.z -= 0.12
+    if (rising) status = 'Tap shot'
+  }
+
+  function advance() {
+    const rising = flippers.map(moveFlipper)
+    for (const ball of balls) {
+      if (ball.cradle) {
+        ball.cradleTime += stepSeconds
+        continue
+      }
+      moveBall(ball)
+      for (const bumper of bumpers) hitBumper(ball, bumper)
+      flippers.forEach((flipper, i) => hitFlipper(ball, flipper, rising[i]!))
+    }
+    for (let i = balls.length - 1; i >= 0; i--) {
+      if (balls[i]!.z <= table.bottom) continue
+      balls.splice(i, 1)
+      if (!balls.length) {
+        phase = 'ready'
+        status = 'Drained · press A or D to launch'
+      }
+    }
+  }
+
+  function aimDots() {
+    const dots: [number, number, number][] = []
+    for (const ball of balls) {
+      if (!ball.cradle) continue
+      const preview = { ...ball }
+      shoot(preview, ball.cradle, aimAngle(ball), 22)
+      for (let tick = 1; tick <= 168; tick++) {
+        moveBall(preview)
+        if (preview.vz >= 0) break
+        if (tick % 4 === 0) dots.push([preview.x, 0.075, preview.z])
+      }
+    }
+    return dots
+  }
+
+  return { balls, flippers, bumpers, flip, advance, aimDots, get phase() { return phase }, get status() { return status } }
+}
+export type Match = ReturnType<typeof createMatch>

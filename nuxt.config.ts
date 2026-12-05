@@ -3,6 +3,6 @@ export default defineNuxtConfig({
   future: {
     compatibilityVersion: 5,
   },
-  modules: ['@nuxt/eslint', '@nuxt/ui'],
+  modules: ['@nuxt/eslint', '@nuxt/ui', '@tresjs/nuxt'],
   css: ['~/assets/css/main.css'],
 })

@@ -1,2 +1,47 @@
 @import "tailwindcss";
 @import "@nuxt/ui";
+
+body {
+  background: #0c1211;
+  color: #e8e5d7;
+  font-family: "Barlow", system-ui, sans-serif;
+}
+main {
+  display: grid;
+  min-height: 100dvh;
+  place-items: center;
+}
+.table-frame {
+  position: relative;
+  width: min(100%, 177.7778dvh);
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  container-type: inline-size;
+  background: #111b19;
+  box-shadow: inset 0 0 0 1px #47554d;
+}
+.table-title, .table-readout, .controls {
+  position: absolute;
+  left: 4.5%;
+}
+.table-title { top: 9%; width: 23%; }
+h1 {
+  font: 800 clamp(1.3rem, 5cqw, 5.25rem)/0.88 "Barlow Condensed", Impact, sans-serif;
+  letter-spacing: -0.055em;
+  text-transform: uppercase;
+  color: #eae5d2;
+}
+.table-readout { bottom: 22%; width: 22%; }
+output { display: block; color: #f3cb8b; font-weight: 650; font-size: clamp(0.7rem, 1.45cqw, 1.5rem); }
+.table-readout p { margin-top: 0.6em; color: #a4b7aa; font-size: clamp(0.6rem, 1.1cqw, 1.1rem); line-height: 1.45; }
+.controls { right: 4.5%; bottom: 7%; display: flex; justify-content: space-between; pointer-events: none; }
+.controls button {
+  display: flex; align-items: center; gap: 0.65em; color: #bbd0c4; font-weight: 600;
+  font-size: clamp(0.65rem, 1.05cqw, 1rem); touch-action: none; cursor: pointer; pointer-events: auto; user-select: none;
+}
+.controls kbd {
+  display: grid; place-items: center; min-width: 2.6em; aspect-ratio: 1; background: #20342f;
+  border: 1px solid #5b867a; border-bottom-width: 3px; border-radius: 0.25em; color: #9cf2d8;
+}
+.controls button:last-child kbd { color: #f2c08a; border-color: #9a734e; background: #362d23; }
+.controls button[aria-pressed="true"] kbd { background: #556047; border-bottom-width: 1px; }
