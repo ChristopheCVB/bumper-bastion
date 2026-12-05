@@ -78,9 +78,17 @@ function moveBall(ball: Trajectory) {
   }
 }
 
-export function createMatch(setup: { balls?: Trajectory[], swarmers?: Arrival[], onBounce?: (frequency: number) => void } = {}) {
+export type MatchSetup = {
+  balls?: Trajectory[]
+  swarmers?: Arrival[]
+  waves?: Arrival[][]
+  onBounce?: (frequency: number) => void
+}
+
+export function createMatch(setup: MatchSetup = {}) {
   const scrap = createScrap()
-  const wave = createWave(setup.swarmers, scrap.drop)
+  let waveNumber = 1
+  const wave = createWave(setup.waves?.[0] ?? setup.swarmers, scrap.drop)
   const cannons = createCannons(wave, stepSeconds)
   let nextId = 0
   function newBall(trajectory: Trajectory): Ball {
@@ -99,7 +107,7 @@ export function createMatch(setup: { balls?: Trajectory[], swarmers?: Arrival[],
   let gateHp = gateMaxHp
   let relaunchSide: Side = -1
   let relaunchTicks = 0
-  let phase: 'ready' | 'live' | 'relaunch' | 'clear' | 'lost' = balls.length ? 'live' : 'ready'
+  let phase: 'ready' | 'live' | 'relaunch' | 'intermission' | 'clear' | 'lost' = balls.length ? 'live' : 'ready'
   let status = 'Press A or D to launch'
 
   let multiballTicks = 0
@@ -118,10 +126,26 @@ export function createMatch(setup: { balls?: Trajectory[], swarmers?: Arrival[],
   }
 
   function feed(side: Side) {
+    wave.advance(0)
     balls.push(newBall({ x: side * 1.87, z: -0.15, vx: 0, vz: 5.4 }))
     relaunchSide = side === -1 ? 1 : -1
     phase = 'live'
     status = 'Ball incoming'
+  }
+
+  function startRelaunch() {
+    phase = 'relaunch'
+    status = 'Relaunch'
+    relaunchTicks = 2 / stepSeconds
+  }
+
+  function releaseCradle(side: Side) {
+    for (const ball of balls) {
+      if (ball.cradle !== side) continue
+      shootFromCradle(ball, side)
+      ball.cradle = null
+      status = 'Cradle release'
+    }
   }
 
   function flip(side: Side, down: boolean) {
@@ -129,16 +153,26 @@ export function createMatch(setup: { balls?: Trajectory[], swarmers?: Arrival[],
     if (flipper.down === down) return
     flipper.down = down
     flipper.held = 0
+    if (down && phase === 'intermission') {
+      scrap.reset()
+      wave.start(setup.waves![waveNumber]!)
+      waveNumber++
+      if (balls.length === 0) {
+        relaunchSide = side
+        startRelaunch()
+        return
+      }
+      wave.advance(0)
+      phase = 'live'
+      for (const flipper of flippers) {
+        if (!flipper.down) releaseCradle(flipper.side)
+      }
+      status = 'Wave ' + waveNumber
+      return
+    }
     if (down && phase === 'relaunch') relaunchSide = side
     if (down && phase === 'ready') feed(side)
-    if (!down && phase === 'live') {
-      for (const ball of balls) {
-        if (ball.cradle !== side) continue
-        shootFromCradle(ball, side)
-        ball.cradle = null
-        status = 'Cradle release'
-      }
-    }
+    if (!down && phase === 'live') releaseCradle(side)
   }
 
   function hitBumper(ball: Ball, bumper: Bumper) {
@@ -217,6 +251,7 @@ export function createMatch(setup: { balls?: Trajectory[], swarmers?: Arrival[],
   }
 
   function advance() {
+    if (phase === 'intermission') return
     if (hitStopTicks > 0) {
       hitStopTicks--
       return
@@ -254,12 +289,15 @@ export function createMatch(setup: { balls?: Trajectory[], swarmers?: Arrival[],
       phase = 'lost'
       status = 'Bastion Gate breached'
     } else if (wave.resolved === wave.total) {
-      phase = 'clear'
-      status = 'Wave cleared'
+      if (waveNumber < (setup.waves?.length ?? 1)) {
+        phase = 'intermission'
+        status = 'Wave ' + waveNumber + ' cleared · Press A or D for Wave ' + (waveNumber + 1)
+      } else {
+        phase = 'clear'
+        status = 'Wave cleared'
+      }
     } else if (emptyTable) {
-      phase = 'relaunch'
-      status = 'Relaunch'
-      relaunchTicks = 2 / stepSeconds
+      startRelaunch()
     }
   }
 
@@ -281,6 +319,7 @@ export function createMatch(setup: { balls?: Trajectory[], swarmers?: Arrival[],
   return {
     slugs: cannons.slugs, wave, balls, flippers, bumpers, flip, advance, aimDots,
     shards: scrap.shards,
+    get waveNumber() { return waveNumber },
     get armed() { return armed() },
     get multiballSeconds() { return multiballTicks * stepSeconds },
     get meter() { return scrap.meter },
