@@ -1,3 +1,4 @@
+import { createScrap } from './scrap'
 import { createWave, marchSpeed, swarmerRadius, type Arrival, type Swarmer } from './wave'
 
 export const stepSeconds = 1 / 240
@@ -79,7 +80,8 @@ function moveBall(ball: Trajectory) {
 }
 
 export function createMatch(setup: { balls?: Trajectory[], swarmers?: Arrival[] } = {}) {
-  const wave = createWave(setup.swarmers)
+  const scrap = createScrap()
+  const wave = createWave(setup.swarmers, scrap.drop)
   let nextId = 0
   function newBall(trajectory: Trajectory): Ball {
     return { ...trajectory, id: ++nextId, cradle: null, cradleTime: 0, swarmerContacts: new Set() }
@@ -206,6 +208,7 @@ export function createMatch(setup: { balls?: Trajectory[], swarmers?: Arrival[] 
         status = 'Drained · press A or D to launch'
       }
     }
+    scrap.collect(balls, stepSeconds)
     gateHp = Math.max(0, gateHp - wave.reachGate())
     if (gateHp === 0) {
       phase = 'lost'
@@ -231,6 +234,6 @@ export function createMatch(setup: { balls?: Trajectory[], swarmers?: Arrival[] 
     return dots
   }
 
-  return { wave, balls, flippers, bumpers, flip, advance, aimDots, get gateHp() { return gateHp }, get phase() { return phase }, get status() { return status } }
+  return { wave, balls, shards: scrap.shards, get meter() { return scrap.meter }, flippers, bumpers, flip, advance, aimDots, get gateHp() { return gateHp }, get phase() { return phase }, get status() { return status } }
 }
 export type Match = ReturnType<typeof createMatch>

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { PerspectiveCamera } from 'three'
+import { meterCapacity } from '~/game/scrap'
 import { createMatch, stepSeconds, type Side } from '~/game/match'
 
 useSeoMeta({ title: 'Bumper Bastion' })
@@ -78,6 +79,7 @@ onBeforeUnmount(() => {
       <dl class="wave-readout">
         <div aria-label="Bastion Gate HP"><dt>Gate HP</dt><dd>{{ game.gateHp }} / 6</dd></div>
         <div aria-label="Wave progress"><dt>Wave progress</dt><dd>{{ game.wave.resolved }} / {{ game.wave.total }}</dd></div>
+        <div aria-label="Multiball meter"><dt>Multiball meter</dt><dd>{{ game.meter }} / {{ meterCapacity }}</dd></div>
       </dl>
       <div class="table-readout">
         <output>{{ game.status }}</output>
