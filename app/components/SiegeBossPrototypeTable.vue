@@ -3,9 +3,9 @@ import { PerspectiveCamera } from 'three'
 import { playChime } from '~/game/chime'
 import { createTableAudio } from '~/game/audio'
 import { createMatch, gateMaxHp, multiballDuration, stepSeconds, type Side } from '~/game/match'
-import { mixedTrios, type Opening } from '~/game/formations-prototype'
+import { bossMaxHp, escortRoster, type Encounter } from '~/game/siege-boss-prototype'
 
-const props = defineProps<{ opening: Opening }>()
+const props = defineProps<{ encounter: Encounter }>()
 const emit = defineEmits<{ report: [summary: string] }>()
 const events = ref<string[]>([])
 let ticks = 0
@@ -18,18 +18,11 @@ useSeoMeta({ title: 'Bumper Bastion' })
 const sides = [-1, 1] as const
 const audio = createTableAudio()
 const game = shallowRef(createMatch({
-  swarmers: mixedTrios(props.opening), capacity: 16, thresholds: [9, 18, 36], armedSides: true,
+  siegeBoss: true, swarmers: escortRoster(props.encounter), capacity: 16, thresholds: [9, 18, 36], armedSides: true,
   onEncounter: logMoment,
   onUpgrade: bumper => logMoment(bumper.name + ' T' + bumper.tier),
   onBounce: frequency => audio.withContext(context => playChime(context, frequency)),
 }))
-function jamCue() {
-  const jammed = game.value.bumpers.filter(b => b.jammed)
-  if (jammed.length) return 'Hit ' + jammed.map(b => b.name).join(' or ') + ' to clear the web.'
-  const incoming = game.value.wave.active.find(e => e.target)
-  if (incoming) return 'Web incoming at ' + incoming.target + '.'
-  return 'West and East Cannons online.'
-}
 const frame = ref(0)
 const camera = new PerspectiveCamera(38, 16 / 9, 0.1, 100)
 camera.position.set(0, 22, 14.5)
@@ -120,13 +113,14 @@ onBeforeUnmount(() => {
       <TresCanvas :camera="camera" clear-color="#111b19" :dpr="[1, 1.5]">
         <BastionPlayfield :game="game" :frame="frame" />
       </TresCanvas>
-      <header class="table-title"><h1>Bumper Bastion</h1></header>
+      <header class="table-title"><h1>Siege Boss</h1><p class="boss-brief">Wave 6 · Hit the boss with the ball before it reaches the Bastion Gate.</p></header>
       <dl class="wave-readout">
         <div aria-label="Bastion Gate HP"><dt>Gate HP</dt><dd>{{ game.gateHp }} / {{ gateMaxHp }}</dd></div>
-        <div aria-label="Wave progress"><dt>Wave progress</dt><dd>{{ game.wave.resolved }} / {{ game.wave.total }}</dd></div>
-        <div aria-label="Multiball meter"><dt>Multiball meter</dt><dd>{{ game.meter }} / {{ game.capacity }}</dd></div>
-        <div><dt>Web-Sapper</dt><dd class="cue">{{ jamCue() }}</dd></div>
-        <div><dt>Shieldbearer</dt><dd class="cue">{{ game.wave.active.some(e => e.armored) ? 'Blue plate faces the Gate. Bank behind it.' : 'Watch for a blue shield.' }}</dd></div>
+        <div v-if="game.boss"><dt>Siege Boss HP</dt><dd>{{ game.boss.hp }} / {{ bossMaxHp }}</dd>
+          <meter aria-label="Boss health" :value="game.boss.hp" :max="bossMaxHp" />
+        </div>
+        <div v-if="game.boss"><dt>Approach to Gate</dt><dd>{{ Math.floor(game.boss.approach * 100) }}%</dd></div>
+        <div v-if="game.wave.total"><dt>Escorts resolved</dt><dd>{{ game.wave.resolved }} / {{ game.wave.total }}</dd></div>
         <div v-if="events.length"><dt>Last contact</dt><dd class="cue">{{ events.at(-1) }}</dd></div>
       </dl>
       <div class="table-readout">
