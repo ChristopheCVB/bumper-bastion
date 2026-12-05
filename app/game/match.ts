@@ -94,11 +94,14 @@ export function createMatch(setup: { balls?: Trajectory[], swarmers?: Arrival[] 
   ]
   const flippers = [makeFlipper(-1), makeFlipper(1)]
   let gateHp = 6
-  let phase: 'ready' | 'live' | 'clear' | 'lost' = balls.length ? 'live' : 'ready'
+  let relaunchSide: Side = -1
+  let relaunchTicks = 0
+  let phase: 'ready' | 'live' | 'relaunch' | 'clear' | 'lost' = balls.length ? 'live' : 'ready'
   let status = 'Press A or D to launch'
 
   function feed(side: Side) {
     balls.push(newBall({ x: side * 1.87, z: -0.15, vx: 0, vz: 5.4 }))
+    relaunchSide = side === -1 ? 1 : -1
     phase = 'live'
     status = 'Ball incoming'
   }
@@ -108,6 +111,7 @@ export function createMatch(setup: { balls?: Trajectory[], swarmers?: Arrival[] 
     if (flipper.down === down) return
     flipper.down = down
     flipper.held = 0
+    if (down && phase === 'relaunch') relaunchSide = side
     if (down && phase === 'ready') feed(side)
     if (!down && phase === 'live') {
       for (const ball of balls) {
@@ -186,6 +190,11 @@ export function createMatch(setup: { balls?: Trajectory[], swarmers?: Arrival[] 
 
   function advance() {
     const rising = flippers.map(moveFlipper)
+    if (phase === 'relaunch') {
+      relaunchTicks--
+      if (relaunchTicks === 0) feed(relaunchSide)
+      return
+    }
     if (phase !== 'live') return
     wave.advance(stepSeconds)
     for (const ball of balls) {
@@ -201,18 +210,19 @@ export function createMatch(setup: { balls?: Trajectory[], swarmers?: Arrival[] 
     for (let i = balls.length - 1; i >= 0; i--) {
       if (balls[i]!.z <= table.bottom) continue
       balls.splice(i, 1)
-      if (!balls.length) {
-        phase = 'ready'
-        status = 'Drained · press A or D to launch'
-      }
     }
-    gateHp = Math.max(0, gateHp - wave.reachGate())
+    const emptyTable = balls.length === 0
+    gateHp = Math.max(0, gateHp - wave.reachGate() - Number(emptyTable))
     if (gateHp === 0) {
       phase = 'lost'
       status = 'Bastion Gate breached'
     } else if (wave.resolved === wave.total) {
       phase = 'clear'
       status = 'Wave cleared'
+    } else if (emptyTable) {
+      phase = 'relaunch'
+      status = 'Relaunch'
+      relaunchTicks = 2 / stepSeconds
     }
   }
 
@@ -231,6 +241,13 @@ export function createMatch(setup: { balls?: Trajectory[], swarmers?: Arrival[] 
     return dots
   }
 
-  return { wave, balls, flippers, bumpers, flip, advance, aimDots, get gateHp() { return gateHp }, get phase() { return phase }, get status() { return status } }
+  return {
+    wave, balls, flippers, bumpers, flip, advance, aimDots,
+    get relaunchSeconds() { return relaunchTicks * stepSeconds },
+    get relaunchSide() { return relaunchSide },
+    get gateHp() { return gateHp },
+    get phase() { return phase },
+    get status() { return status },
+  }
 }
 export type Match = ReturnType<typeof createMatch>

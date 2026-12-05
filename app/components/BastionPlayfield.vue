@@ -91,6 +91,15 @@ const bankLength = Math.SQRT2 * (table.bottom - bankStartZ)
     <TresBoxGeometry :args="[1.75, 0.03, 0.78]" />
     <TresMeshBasicMaterial color="#0b1210" />
   </TresMesh>
+  <TresGroup v-for="side in [-1, 1]" :key="'relaunch' + side" :position="[side * 2.67, 0.1, 8.13]">
+    <TresMesh v-for="pip in 4" :key="pip" :position="[side * pip * 0.23, 0, 0]">
+      <TresBoxGeometry :args="[0.16, 0.09, 0.42]" />
+      <TresMeshBasicMaterial
+        :color="game.phase === 'relaunch' && game.relaunchSide === side && pip <= Math.ceil(game.relaunchSeconds * 2)
+          ? (side === -1 ? '#6fe9d4' : '#f6b575') : '#35453d'"
+      />
+    </TresMesh>
+  </TresGroup>
   <TresGroup :position="[0, 0, 8.13]">
     <TresMesh :position="[0, 0.19, 0]">
       <TresBoxGeometry :args="[5.2, 0.4, 0.74]" />

@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { PerspectiveCamera } from 'three'
+import { createTableAudio } from '~/game/audio'
 import { createMatch, stepSeconds, type Side } from '~/game/match'
 
 useSeoMeta({ title: 'Bumper Bastion' })
 const sides = [-1, 1] as const
 const game = shallowRef(createMatch())
+const audio = createTableAudio()
 const frame = ref(0)
 const camera = new PerspectiveCamera(38, 16 / 9, 0.1, 100)
 camera.position.set(0, 22, 14.5)
@@ -13,8 +15,12 @@ camera.lookAt(0, 0, 1.65)
 const inputs = { [-1]: new Set<string>(), [1]: new Set<string>() }
 function setFlipper(side: Side, source: string, down: boolean) {
   const sources = inputs[side]!
-  if (down) sources.add(source)
-  else sources.delete(source)
+  if (down) {
+    audio.unlock()
+    sources.add(source)
+  } else {
+    sources.delete(source)
+  }
   game.value.flip(side, sources.size > 0)
   frame.value++
   triggerRef(game)
@@ -48,7 +54,9 @@ onMounted(() => {
     accumulator += Math.min((now - previous) / 1000, 0.1)
     previous = now
     while (accumulator >= stepSeconds) {
+      const wasRelaunching = game.value.phase === 'relaunch'
       game.value.advance()
+      if (wasRelaunching && game.value.phase === 'live') audio.relaunch()
       accumulator -= stepSeconds
     }
     frame.value++
@@ -62,6 +70,7 @@ onMounted(() => {
 })
 onBeforeUnmount(() => {
   cancelAnimationFrame(animation)
+  audio.dispose()
   window.removeEventListener('keydown', changeKey)
   window.removeEventListener('keyup', changeKey)
   window.removeEventListener('blur', resetKeys)
@@ -80,8 +89,10 @@ onBeforeUnmount(() => {
         <div aria-label="Wave progress"><dt>Wave progress</dt><dd>{{ game.wave.resolved }} / {{ game.wave.total }}</dd></div>
       </dl>
       <div class="table-readout">
-        <output>{{ game.status }}</output>
-        <p v-if="game.phase !== 'clear' && game.phase !== 'lost'">Tap as the ball arrives. Hold early to aim, then release to shoot.</p>
+        <output v-if="game.phase === 'relaunch'">Relaunch · {{ game.relaunchSide === -1 ? 'Left' : 'Right' }} · {{ Math.ceil(game.relaunchSeconds) }}s</output>
+        <output v-else>{{ game.status }}</output>
+        <p v-if="game.phase === 'relaunch'">Press either flipper to choose the launch side.</p>
+        <p v-else-if="game.phase !== 'clear' && game.phase !== 'lost'">Tap as the ball arrives. Hold early to aim, then release to shoot.</p>
       </div>
       <div class="controls">
         <button
