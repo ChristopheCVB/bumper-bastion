@@ -39,5 +39,10 @@ export function createScrap(capacity = meterCapacity) {
 
   function spend() { meter = 0 }
 
-  return { shards, drop, collect, spend, get meter() { return meter } }
+  function reset() {
+    spend()
+    shards.length = 0
+  }
+
+  return { shards, drop, collect, spend, reset, get meter() { return meter } }
 }

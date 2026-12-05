@@ -4,7 +4,7 @@ import { curves, pairedSapperLanes, type Curve } from '~/game/full-run-prototype
 const pickWest = pairedSapperLanes()
 const variants: Curve[] = ['accepted', 'full']
 const route = useRoute()
-const variant = computed(() => variants.find(v => v === route.query.variant) ?? 'accepted')
+const variant = computed(() => variants.find(v => v === route.query.variant) ?? 'full')
 const label = computed(() => curves[variant.value])
 const dev = import.meta.dev
 const attempt = ref(0)

@@ -3,7 +3,7 @@ import { frequentTrios } from './cadence-prototype'
 import type { Arrival } from './wave'
 
 export const curves = {
-  accepted: 'Wave 2 · 20 Swarmers',
+  accepted: 'Comparison · 20 Swarmers in Wave 2',
   full: 'Wave 2 · 24 Swarmers',
 } as const
 export type Curve = keyof typeof curves

@@ -164,6 +164,7 @@ export function createMatch(setup: MatchSetup = {}) {
     if (down && phase === 'intermission' && setup.curve) {
       waveNumber++
       waveMultiballs = 0
+      scrap.reset()
       wave.start(runRoster(waveNumber, setup.curve, setup.pickWest))
       if (waveNumber === finalWave) boss = createSiegeBoss()
       if (balls.length) {
