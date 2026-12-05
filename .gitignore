@@ -1,0 +1,14 @@
+# Dependencies and generated output
+node_modules/
+.nuxt/
+.nuxtrc
+.output/
+.data/
+coverage/
+
+# Local environment
+.env
+.env.*
+!.env.example
+*.local
+*.log
