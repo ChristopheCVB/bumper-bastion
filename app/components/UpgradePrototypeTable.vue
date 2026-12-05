@@ -5,21 +5,21 @@ import { createTableAudio } from '~/game/audio'
 import { createMatch, gateMaxHp, multiballDuration, stepSeconds, type Side } from '~/game/match'
 import { frequentTrios } from '~/game/cadence-prototype'
 
-const props = defineProps<{ capacity: number }>()
+const props = defineProps<{ hitsPerTier: number }>()
 const emit = defineEmits<{ report: [summary: string] }>()
 const events = ref<string[]>([])
-const pickup = ref('Unmarked')
 let ticks = 0
 function logMoment(action: string) {
   events.value.push(action + ' ' + (ticks * stepSeconds).toFixed(1) + 's')
 }
-watch([events, pickup], () => emit('report', [...events.value, 'Pickups: ' + pickup.value].join(' · ')), { deep: true })
+watch(events, () => emit('report', events.value.join(' · ')), { deep: true })
 
 useSeoMeta({ title: 'Bumper Bastion' })
 const sides = [-1, 1] as const
 const audio = createTableAudio()
 const game = shallowRef(createMatch({
-  swarmers: frequentTrios(), capacity: props.capacity,
+  swarmers: frequentTrios(), capacity: 16, hitsPerTier: props.hitsPerTier,
+  onUpgrade: bumper => logMoment(bumper.name + ' T' + bumper.tier),
   onBounce: frequency => audio.withContext(context => playChime(context, frequency)),
 }))
 const frame = ref(0)
@@ -74,13 +74,10 @@ onMounted(() => {
       const wasArmed = game.value.armed
       const wasRelaunching = game.value.phase === 'relaunch'
       const playing = game.value.phase === 'live' || wasRelaunching
-      const previousTimer = game.value.multiballSeconds
       if (playing) ticks++
       game.value.advance()
-      if (previousTimer === 0 && game.value.multiballSeconds > 0) logMoment('Triggered')
       if (playing && (game.value.phase === 'lost' || game.value.phase === 'clear')) logMoment(game.value.status)
       if (!wasArmed && game.value.armed) {
-        logMoment('Armed')
         audio.withContext((context) => {
           playChime(context, 660)
           playChime(context, 990, 0.12)
@@ -120,10 +117,8 @@ onBeforeUnmount(() => {
         <div aria-label="Bastion Gate HP"><dt>Gate HP</dt><dd>{{ game.gateHp }} / {{ gateMaxHp }}</dd></div>
         <div aria-label="Wave progress"><dt>Wave progress</dt><dd>{{ game.wave.resolved }} / {{ game.wave.total }}</dd></div>
         <div aria-label="Multiball meter"><dt>Multiball meter</dt><dd>{{ game.meter }} / {{ game.capacity }}</dd></div>
-        <div><dt>Multiball timing</dt><dd class="timings">{{ events.join(' · ') || 'Waiting for first charge' }}</dd></div>
-        <div><dt><label for="pickup-route">Pickup route</label></dt><dd><select id="pickup-route" v-model="pickup">
-          <option>Unmarked</option><option>Deliberate</option><option>Incidental</option><option>Mixed</option>
-        </select></dd></div>
+        <div><dt>Latest Bumper upgrade</dt><dd class="timings">{{ events.filter(e => e.includes(' T')).at(-1) ?? 'No upgrades yet' }}</dd></div>
+        <div><dt>Bumper impacts</dt><dd class="timings"><p v-for="bumper in game.bumpers" :key="bumper.name">{{ bumper.name }} · T{{ bumper.tier }} · {{ bumper.impacts }} hits</p></dd></div>
       </dl>
       <div class="table-readout">
         <output v-if="game.phase === 'relaunch'">Relaunch · {{ game.relaunchSide === -1 ? 'Left' : 'Right' }} · {{ Math.ceil(game.relaunchSeconds) }}s</output>

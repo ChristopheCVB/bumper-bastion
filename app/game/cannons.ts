@@ -2,20 +2,20 @@ import { swarmerRadius, type Swarmer, type createWave } from './wave'
 
 export const impactsPerTier = 3
 const highestTier = 3
-export const fullUpgradeImpacts = highestTier * impactsPerTier
+export const fullUpgradeImpacts = (hitsPerTier: number) => highestTier * hitsPerTier
 
-export function bumperTier(impacts: number) {
-  return Math.min(highestTier, Math.floor(impacts / impactsPerTier))
+export function bumperTier(impacts: number, hitsPerTier = impactsPerTier) {
+  return Math.min(highestTier, Math.floor(impacts / hitsPerTier))
 }
 
-export function bumperCharge(impacts: number) {
-  return impacts >= fullUpgradeImpacts ? impactsPerTier : impacts % impactsPerTier
+export function bumperCharge(impacts: number, hitsPerTier = impactsPerTier) {
+  return impacts >= fullUpgradeImpacts(hitsPerTier) ? hitsPerTier : impacts % hitsPerTier
 }
 
-export function makeBumper(name: string, x: number, z: number, radius: number) {
+export function makeBumper(name: string, x: number, z: number, radius: number, hitsPerTier = impactsPerTier) {
   return {
     name, x, z, radius, impacts: 0, yaw: 0, pulse: 0, nextShot: Infinity,
-    get tier() { return bumperTier(this.impacts) },
+    get tier() { return bumperTier(this.impacts, hitsPerTier) },
   }
 }
 export type Bumper = ReturnType<typeof makeBumper>

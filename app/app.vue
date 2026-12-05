@@ -1,11 +1,11 @@
 <script setup lang="ts">
-const variants = ['5', '8', '10', '16'] as const
+const variants = ['3', '6', '9'] as const
 
 const route = useRoute()
-const variant = computed(() => variants.find(v => v === route.query.variant) ?? '5')
+const variant = computed(() => variants.find(v => v === route.query.variant) ?? '3')
 const attempt = ref(0)
 const reports = reactive<Record<string, string>>({})
-const run = computed(() => variant.value + ' shards, attempt ' + (attempt.value + 1))
+const run = computed(() => variant.value + ' hits per tier, attempt ' + (attempt.value + 1))
 function cycle(direction: number) {
   const index = (variants.indexOf(variant.value) + direction + variants.length) % variants.length
   attempt.value++
@@ -23,16 +23,16 @@ onBeforeUnmount(() => window.removeEventListener('keydown', arrow))
 </script>
 
 <template>
-  <CadencePrototypeTable :key="run" :capacity="Number(variant)" @report="reports[run] = $event" />
-  <aside class="prototype-switcher" aria-label="Multiball cadence playtest">
+  <UpgradePrototypeTable :key="run" :hits-per-tier="Number(variant)" @report="reports[run] = $event" />
+  <aside class="prototype-switcher" aria-label="Bumper upgrade playtest">
     <button aria-label="Previous variant" @click="cycle(-1)">←</button>
-    <div><strong>{{ variant }}-shard meter · Frequent trios</strong><br>
-      <small>A / D to play · ← / → change meter</small>
+    <div><strong>{{ variant }} hits per tier · Frequent trios</strong><br>
+      <small>A / D to play · ← / → change pace</small>
     </div>
     <button aria-label="Next variant" @click="cycle(1)">→</button>
     <button @click="attempt++">Replay</button>
     <details><summary>Run log</summary><div class="history">
-      <p v-if="!Object.keys(reports).length">Arming and activation times appear here as you play.</p>
+      <p v-if="!Object.keys(reports).length">Bumper upgrade times and wave results appear here as you play.</p>
       <p v-for="(summary, label) in reports" :key="label"><strong>{{ label }}</strong><br>{{ summary }}</p>
     </div></details>
   </aside>

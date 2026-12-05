@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { CanvasTexture, SRGBColorSpace } from 'three'
-import { bumperCharge, bumperTier, fullUpgradeImpacts, impactsPerTier } from '~/game/cannons'
+import { bumperCharge, bumperTier, fullUpgradeImpacts } from '~/game/cannons'
 import { ballRadius, bankStartZ, batLength, batRadius, gateMaxHp, multiballDuration, table, type Match } from '~/game/match'
 import { swarmerRadius } from '~/game/wave'
 
@@ -11,9 +11,11 @@ const aimDots = computed(() => {
   return props.game.aimDots()
 })
 const bankLength = Math.SQRT2 * (table.bottom - bankStartZ)
+const hitsPerTier = props.game.hitsPerTier
+const maxHits = fullUpgradeImpacts(hitsPerTier)
 const faceplates = shallowRef<CanvasTexture[]>([])
 onMounted(() => {
-  faceplates.value = Array.from({ length: fullUpgradeImpacts + 1 }, (_, impacts) => {
+  faceplates.value = Array.from({ length: maxHits + 1 }, (_, impacts) => {
     const canvas = document.createElement('canvas')
     canvas.width = 224
     canvas.height = 80
@@ -22,10 +24,10 @@ onMounted(() => {
     paint.fillRect(0, 0, canvas.width, canvas.height)
     paint.fillStyle = '#ffdfab'
     paint.font = 'bold 65px sans-serif'
-    paint.fillText('T' + bumperTier(impacts), 5, 65)
-    for (let pip = 0; pip < impactsPerTier; pip++) {
-      paint.fillStyle = pip < bumperCharge(impacts) ? '#ffed90' : '#655746'
-      paint.fillRect(104 + pip * 38, 17, 26, 46)
+    paint.fillText('T' + bumperTier(impacts, hitsPerTier), 5, 65)
+    for (let pip = 0; pip < hitsPerTier; pip++) {
+      paint.fillStyle = pip < bumperCharge(impacts, hitsPerTier) ? '#ffed90' : '#655746'
+      paint.fillRect(104 + pip * 114 / hitsPerTier, 17, 78 / hitsPerTier, 46)
     }
     const texture = new CanvasTexture(canvas)
     texture.colorSpace = SRGBColorSpace
@@ -116,7 +118,7 @@ onBeforeUnmount(() => faceplates.value.forEach(texture => texture.dispose()))
     </TresMesh>
     <TresMesh v-if="faceplates.length" :position="[0, 0.56, bumper.radius * 0.72]" :rotation="[-0.96, 0, 0]">
       <TresPlaneGeometry :args="[bumper.radius * 1.9, bumper.radius * 0.69]" />
-      <TresMeshBasicMaterial :map="faceplates[Math.min(fullUpgradeImpacts, bumper.impacts)]" />
+      <TresMeshBasicMaterial :map="faceplates[Math.min(maxHits, bumper.impacts)]" />
     </TresMesh>
     <TresMesh
       v-if="bumper.pulse > 0" :position="[0, 0.09, 0]" :rotation="[-Math.PI / 2, 0, 0]"
