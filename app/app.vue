@@ -3,7 +3,7 @@ import { encounters, type Encounter } from '~/game/siege-boss-prototype'
 
 const variants: Encounter[] = ['light', 'heavy']
 const route = useRoute()
-const variant = computed(() => variants.find(v => v === route.query.variant) ?? 'light')
+const variant = computed(() => variants.find(v => v === route.query.variant) ?? 'heavy')
 const label = computed(() => encounters[variant.value].label)
 const dev = import.meta.dev
 const attempt = ref(0)
