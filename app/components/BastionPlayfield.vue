@@ -120,9 +120,13 @@ onBeforeUnmount(() => faceplates.value.forEach(texture => texture.dispose()))
       </TresMesh>
     </TresGroup>
     <TresGroup v-if="bumper.jammed || game.wave.active.some(enemy => enemy.target === bumper.name)">
-      <TresMesh :position="[0, 0.1, 0]" :rotation="[-Math.PI / 2, 0, 0]">
-        <TresRingGeometry :args="[bumper.radius + 0.06, bumper.radius + 0.2, 8]" />
-        <TresMeshBasicMaterial :color="bumper.jammed ? '#e99eff' : '#9873a4'" />
+      <TresMesh :position="[0, 0.22, 0]" :rotation="[-Math.PI / 2, 0, 0]">
+        <TresRingGeometry :args="[bumper.radius + 0.24, bumper.radius + 0.37, 32]" />
+        <TresMeshBasicMaterial :color="bumper.jammed ? '#e99eff' : '#be80ed'" />
+      </TresMesh>
+      <TresMesh v-if="bumper.jammed" :position="[0, 0.84, 0]" :rotation="[-Math.PI / 2, 0, 0]">
+        <TresRingGeometry :args="[bumper.radius * 0.51, bumper.radius * 0.61, 6]" />
+        <TresMeshBasicMaterial color="#f0acff" />
       </TresMesh>
       <TresMesh v-for="angle in (bumper.jammed ? [0, 1.05, 2.1] : [])" :key="angle" :position="[0, 0.83, 0]" :rotation="[0, angle, 0]">
         <TresBoxGeometry :args="[bumper.radius * 2.2, 0.05, 0.07]" />
