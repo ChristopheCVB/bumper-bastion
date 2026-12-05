@@ -23,7 +23,7 @@ it.each(['KeyA', 'KeyD'])('%s launches a ball from the normal entry', async (cod
     window.dispatchEvent(new KeyboardEvent('keydown', { code }))
     await page.vm.$nextTick()
     expect(page.get('output').text()).toBe('Ball incoming')
-    expect(page.get('[aria-label="Wave progress"] dt').text()).toBe('Wave 1')
+    expect(page.get('[aria-label="Wave progress"] dt').text()).toContain('Wave 1')
   } finally {
     page.unmount()
   }

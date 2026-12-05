@@ -99,9 +99,11 @@ onBeforeUnmount(() => {
 <template>
   <main>
     <section class="table-frame" aria-label="Aligned pinball table">
-      <TresCanvas :camera="camera" clear-color="#111b19" :dpr="[1, 1.5]">
-        <BastionPlayfield :game="game" :frame="frame" />
-      </TresCanvas>
+      <div class="playfield">
+        <TresCanvas :camera="camera" clear-color="#111b19" :dpr="[1, 1.5]">
+          <BastionPlayfield :game="game" :frame="frame" />
+        </TresCanvas>
+      </div>
       <header class="table-title"><h1>Bumper Bastion</h1></header>
       <dl class="wave-readout">
         <div aria-label="Bastion Gate HP"><dt>Gate HP</dt><dd>{{ game.gateHp }} / {{ gateMaxHp }}</dd></div>
@@ -110,7 +112,7 @@ onBeforeUnmount(() => {
           <div v-if="game.boss.hp" aria-label="Approach to Gate"><dt>Approach to Gate</dt><dd>{{ Math.floor(game.boss.approach * 100) }}%</dd></div>
           <div aria-label="Escorts on table"><dt>Escorts on table</dt><dd>{{ game.wave.active.length }}</dd></div>
         </template>
-        <div v-else aria-label="Wave progress"><dt>Wave {{ game.waveNumber }}</dt><dd>{{ game.wave.resolved }} / {{ game.wave.total }}</dd></div>
+        <div v-else aria-label="Wave progress"><dt>Wave {{ game.waveNumber }} · Enemies resolved</dt><dd>{{ game.wave.resolved }} / {{ game.wave.total }}</dd></div>
         <div aria-label="Multiball meter"><dt>Multiball meter</dt><dd>{{ game.meter }} / {{ game.capacity }}</dd></div>
         <div v-if="threatened.length" aria-label="Web incoming"><dt>Web incoming</dt><dd>{{ threatened.join(' · ') }}</dd></div>
         <div v-if="jammed.length" aria-label="Jammed Cannon"><dt>Jammed Cannon</dt><dd>{{ jammed.join(' · ') }}</dd></div>

@@ -1,4 +1,5 @@
 import { createCannons, makeBumper, type Bumper } from './cannons'
+import { mixedFormation } from './formations'
 import { createScrap, meterCapacity } from './scrap'
 import { createSiegeBoss, escortTrio } from './siege-boss'
 import { createWave, marchSpeed, swarmerRadius, type Arrival, type Enemy } from './wave'
@@ -91,6 +92,7 @@ export type MatchSetup = {
 export function createMatch(setup: MatchSetup = {}) {
   const capacity = setup.capacity ?? meterCapacity
   const scrap = createScrap(capacity)
+  const finalWave = setup.waves?.length ?? (setup.swarmers ? 1 : 6)
   let waveNumber = setup.siegeBoss ? 6 : 1
   const wave = createWave(setup.siegeBoss ? [] : setup.waves?.[0] ?? setup.swarmers, scrap.drop)
   let boss: ReturnType<typeof createSiegeBoss> | undefined
@@ -98,7 +100,7 @@ export function createMatch(setup: MatchSetup = {}) {
   function startSiegeBoss() {
     boss = createSiegeBoss()
     approachTicks = 0
-    wave.reinforce(escortTrio)
+    wave.start(escortTrio)
   }
   if (setup.siegeBoss) startSiegeBoss()
   const cannons = createCannons(wave, stepSeconds)
@@ -167,8 +169,9 @@ export function createMatch(setup: MatchSetup = {}) {
     flipper.held = 0
     if (down && phase === 'intermission') {
       scrap.reset()
-      wave.start(setup.waves![waveNumber]!)
       waveNumber++
+      if (!setup.waves && waveNumber === finalWave) startSiegeBoss()
+      else wave.start(setup.waves?.[waveNumber - 1] ?? mixedFormation(waveNumber))
       if (balls.length === 0) {
         relaunchSide = side
         startRelaunch()
@@ -339,7 +342,7 @@ export function createMatch(setup: MatchSetup = {}) {
       phase = 'lost'
       status = 'Bastion Gate breached'
     } else if ((!boss || boss.hp === 0) && wave.resolved === wave.total) {
-      if (waveNumber < (setup.waves?.length ?? 1)) {
+      if (waveNumber < finalWave) {
         phase = 'intermission'
         status = 'Wave ' + waveNumber + ' cleared · Press A or D for Wave ' + (waveNumber + 1)
       } else {
