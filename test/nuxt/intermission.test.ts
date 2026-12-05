@@ -72,8 +72,7 @@ it.each([1, 5])('resolves %i escaped Swarmers and the last-ball Drain before cle
   expect(match.wave.active.map(enemy => enemy.z)).toEqual([-5])
 })
 
-it('carries the damaged Gate, Bumper charge, cradled and extra balls and Multiball time, then clears the scrap on resume', () => {
-  const capacity = 5
+it.each([[5, 4], [16, 12]])('carries the live table and clears a %i-capacity meter holding %i shards on resume', (capacity, banked) => {
   const match = createMatch({
     capacity,
     balls: [{ x: 0, z: 4.5, vx: 0, vz: -28 }],
@@ -81,7 +80,7 @@ it('carries the damaged Gate, Bumper charge, cradled and extra balls and Multiba
       { x: 2, z: 6.9 },
       ...Array.from({ length: capacity }, () => ({ x: 0, z: 4 })),
       { x: 3, z: -6.9, arrives: 0.225 },
-      ...Array.from({ length: 4 }, () => ({ x: 1.8, z: 2, arrives: 0.235 })),
+      ...Array.from({ length: banked }, () => ({ x: 1.8, z: 2, arrives: 0.235 })),
       { x: 2, z: 0, arrives: 1.2 },
     ], [{ x: 1, z: -5 }]],
   })
@@ -105,7 +104,7 @@ it('carries the damaged Gate, Bumper charge, cradled and extra balls and Multiba
   Object.assign(match.balls[2]!, { x: 2, z: 0.5, vx: 0, vz: -28 })
   advance(match, 4)
   expect(match.phase).toBe('intermission')
-  expect(match.meter).toBe(4)
+  expect(match.meter).toBe(banked)
   expect(match.shards).toHaveLength(2)
   expect(match.shards.filter(shard => shard.ball)).toHaveLength(1)
   const remaining = match.multiballSeconds
@@ -119,7 +118,7 @@ it('carries the damaged Gate, Bumper charge, cradled and extra balls and Multiba
 
   advance(match, 4800)
   expect(match.multiballSeconds).toBe(remaining)
-  expect(match.meter).toBe(4)
+  expect(match.meter).toBe(banked)
   expect(match.shards).toHaveLength(2)
   match.flip(1, true)
   expect(match.meter).toBe(0)
