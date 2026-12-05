@@ -3,11 +3,12 @@ import { frequentTrios } from './cadence-prototype'
 import type { Arrival } from './wave'
 
 export const curves = {
-  accepted: 'Comparison · 20 Swarmers in Wave 2',
-  full: 'Wave 2 · 24 Swarmers',
+  full: 'Faster arrivals in Waves 3–5',
+  steady: 'Steady arrivals',
 } as const
 export type Curve = keyof typeof curves
 export const finalWave = 6
+const laterArrivalWindows: Record<number, number> = { 3: 18, 4: 17, 5: 16 }
 
 // Both runs on the same page draw the same random lane for each specialist slot.
 export function pairedSapperLanes() {
@@ -27,10 +28,11 @@ function webSapper(arrives: number, west: boolean): Arrival {
 export function runRoster(wave: number, curve: Curve, pickWest = pairedSapperLanes()): Arrival[] {
   if (wave === 1) return frequentTrios()
   if (wave === finalWave) return []
+  const windowSeconds = curve === 'full' ? (laterArrivalWindows[wave] ?? 20) : 20
   const arrivals: Arrival[] = []
   for (let group = 0; group < 8; group++) {
     const side = group < 4 ? -1 : 1
-    const arrives = group * 20 / 7
+    const arrives = group * windowSeconds / 7
     const sapper = group === 1 || group === 5 || (wave >= 4 && group === 3)
     const shield = group === 2 || group === 6 || (wave >= 5 && group === 4)
     arrivals.push(
@@ -39,8 +41,8 @@ export function runRoster(wave: number, curve: Curve, pickWest = pairedSapperLan
       { x: side * 0.4, z: -4.6, arrives },
       { x: -side * 1.32, z: -3.4, arrives, role: shield ? 'Shieldbearer' : 'Swarmer' },
     )
-    // From Wave 3 onward the specialists join full Swarmer trios.
-    if ((wave >= 3 || curve === 'full') && (sapper || shield)) {
+    // Each specialist joins a full trio of Swarmers.
+    if (sapper || shield) {
       arrivals.push({ x: side * 0.6, z: -6.55, arrives })
     }
   }
