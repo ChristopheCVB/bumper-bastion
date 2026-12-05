@@ -3,7 +3,6 @@ import { PerspectiveCamera } from 'three'
 import { playChime } from '~/game/chime'
 import { createTableAudio } from '~/game/audio'
 import { createMatch, gateMaxHp, multiballDuration, stepSeconds, type Side } from '~/game/match'
-import { meterCapacity } from '~/game/scrap'
 import { bossMaxHp } from '~/game/siege-boss'
 
 useSeoMeta({ title: 'Bumper Bastion' })
@@ -103,12 +102,12 @@ onBeforeUnmount(() => {
       <dl class="wave-readout">
         <div aria-label="Bastion Gate HP"><dt>Gate HP</dt><dd>{{ game.gateHp }} / {{ gateMaxHp }}</dd></div>
         <template v-if="game.boss">
-          <div aria-label="Siege Boss HP"><dt>Siege Boss HP</dt><dd>{{ game.boss.hp }} / {{ bossMaxHp }}</dd></div>
+          <div aria-label="Siege Boss HP"><dt>Wave {{ game.waveNumber }} · Siege Boss HP</dt><dd>{{ game.boss.hp }} / {{ bossMaxHp }}</dd></div>
           <div v-if="game.boss.hp" aria-label="Approach to Gate"><dt>Approach to Gate</dt><dd>{{ Math.floor(game.boss.approach * 100) }}%</dd></div>
           <div aria-label="Escorts on table"><dt>Escorts on table</dt><dd>{{ game.wave.active.length }}</dd></div>
         </template>
-        <div v-else aria-label="Wave progress"><dt>Wave progress</dt><dd>{{ game.wave.resolved }} / {{ game.wave.total }}</dd></div>
-        <div aria-label="Multiball meter"><dt>Multiball meter</dt><dd>{{ game.meter }} / {{ meterCapacity }}</dd></div>
+        <div v-else aria-label="Wave progress"><dt>Wave {{ game.waveNumber }}</dt><dd>{{ game.wave.resolved }} / {{ game.wave.total }}</dd></div>
+        <div aria-label="Multiball meter"><dt>Multiball meter</dt><dd>{{ game.meter }} / {{ game.capacity }}</dd></div>
       </dl>
       <div class="table-readout">
         <output v-if="game.phase === 'relaunch'">Relaunch · {{ game.relaunchSide === -1 ? 'Left' : 'Right' }} · {{ Math.ceil(game.relaunchSeconds) }}s</output>

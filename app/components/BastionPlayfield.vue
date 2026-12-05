@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import { CanvasTexture, SRGBColorSpace } from 'three'
-import { bumperCharge, bumperTier, fullUpgradeImpacts, impactsPerTier } from '~/game/cannons'
+import { bumperTier, fullUpgradeImpacts, tierThresholds } from '~/game/cannons'
 import { ballRadius, bankStartZ, batLength, batRadius, gateMaxHp, multiballDuration, table, type Match } from '~/game/match'
-import { meterCapacity } from '~/game/scrap'
 import { bossRadius } from '~/game/siege-boss'
 import { swarmerRadius } from '~/game/wave'
 
@@ -13,6 +12,10 @@ const aimDots = computed(() => {
   return props.game.aimDots()
 })
 const bankLength = Math.SQRT2 * (table.bottom - bankStartZ)
+const pipSpacing = computed(() => {
+  void props.frame
+  return Math.min(0.4, 8.8 / Math.max(1, props.game.wave.total))
+})
 const faceplates = shallowRef<CanvasTexture[]>([])
 onMounted(() => {
   faceplates.value = Array.from({ length: fullUpgradeImpacts + 1 }, (_, impacts) => {
@@ -24,10 +27,14 @@ onMounted(() => {
     paint.fillRect(0, 0, canvas.width, canvas.height)
     paint.fillStyle = '#ffdfab'
     paint.font = 'bold 65px sans-serif'
-    paint.fillText('T' + bumperTier(impacts), 5, 65)
+    const tier = bumperTier(impacts)
+    const start = tierThresholds[Math.min(tier, tierThresholds.length - 1) - 1] ?? 0
+    const end = tierThresholds[tier] ?? fullUpgradeImpacts
+    const impactsPerTier = end - start
+    paint.fillText('T' + tier, 5, 65)
     for (let pip = 0; pip < impactsPerTier; pip++) {
-      paint.fillStyle = pip < bumperCharge(impacts) ? '#ffed90' : '#655746'
-      paint.fillRect(104 + pip * 38, 17, 26, 46)
+      paint.fillStyle = pip < impacts - start ? '#ffed90' : '#655746'
+      paint.fillRect(104 + pip * 114 / impactsPerTier, 17, 78 / impactsPerTier, 46)
     }
     const texture = new CanvasTexture(canvas)
     texture.colorSpace = SRGBColorSpace
@@ -73,12 +80,12 @@ onBeforeUnmount(() => faceplates.value.forEach(texture => texture.dispose()))
       <TresMeshBasicMaterial :color="side === -1 ? '#6fe9d4' : '#f6b575'" />
     </TresMesh>
   </TresGroup>
-  <TresMesh :position="[3.78, 0.48, 1.4 - (game.wave.total + 1) * 0.2]">
-    <TresBoxGeometry :args="[0.34, 0.06, game.wave.total * 0.4 + 0.10]" />
+  <TresMesh :position="[3.78, 0.48, 1.4 - (game.wave.total + 1) * pipSpacing / 2]">
+    <TresBoxGeometry :args="[0.34, 0.06, game.wave.total * pipSpacing + 0.10]" />
     <TresMeshBasicMaterial color="#182522" />
   </TresMesh>
-  <TresMesh v-for="pip in game.wave.total" :key="'wave' + pip" :position="[3.78, 0.53, 1.4 - pip * 0.4]">
-    <TresBoxGeometry :args="[0.26, 0.035, 0.27]" />
+  <TresMesh v-for="pip in game.wave.total" :key="'wave' + pip" :position="[3.78, 0.53, 1.4 - pip * pipSpacing]">
+    <TresBoxGeometry :args="[0.26, 0.035, pipSpacing * 0.68]" />
     <TresMeshBasicMaterial :color="pip <= game.wave.resolved ? '#82ffda' : '#50615a'" />
   </TresMesh>
   <TresMesh :position="[0, 0.14, -7.76]">
@@ -160,10 +167,10 @@ onBeforeUnmount(() => faceplates.value.forEach(texture => texture.dispose()))
       <TresMeshBasicMaterial :color="pip <= game.gateHp ? '#f5d485' : '#382c26'" />
     </TresMesh>
     <TresMesh
-      v-for="pip in meterCapacity" :key="'scrap' + pip"
-      :position="[pip * 0.43, 0.42, 0]" :rotation="[0, Math.PI / 4, 0]"
+      v-for="pip in game.capacity" :key="'scrap' + pip"
+      :position="[pip * 2.15 / game.capacity, 0.42, 0]" :rotation="[0, Math.PI / 4, 0]"
     >
-      <TresBoxGeometry :args="[0.23, 0.06, 0.23]" />
+      <TresBoxGeometry :args="[1.15 / game.capacity, 0.06, 1.15 / game.capacity]" />
       <TresMeshBasicMaterial
         :color="game.armed ? (Math.floor(frame / 10) % 2 ? '#faffc4' : '#50edc3') : pip <= game.meter ? '#ffd249' : '#392d19'"
       />

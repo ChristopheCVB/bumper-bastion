@@ -79,8 +79,9 @@ function moveBall(ball: Trajectory) {
   }
 }
 
-export function createMatch(setup: { siegeBoss?: boolean, balls?: Trajectory[], swarmers?: Arrival[], onBounce?: (frequency: number) => void } = {}) {
-  const scrap = createScrap()
+export function createMatch(setup: { siegeBoss?: boolean, capacity?: number, balls?: Trajectory[], swarmers?: Arrival[], onBounce?: (frequency: number) => void } = {}) {
+  const capacity = setup.capacity ?? meterCapacity
+  const scrap = createScrap(capacity)
   const wave = createWave(setup.siegeBoss ? [] : setup.swarmers, scrap.drop)
   let boss: ReturnType<typeof createSiegeBoss> | undefined
   let approachTicks = 0
@@ -114,7 +115,7 @@ export function createMatch(setup: { siegeBoss?: boolean, balls?: Trajectory[], 
   let multiballTicks = 0
 
   function armed() {
-    return phase === 'live' && balls.length === 1 && multiballTicks === 0 && scrap.meter === meterCapacity
+    return phase === 'live' && balls.length === 1 && multiballTicks === 0 && scrap.meter === capacity
   }
 
   function startMultiball(ball: Ball) {
@@ -139,7 +140,10 @@ export function createMatch(setup: { siegeBoss?: boolean, balls?: Trajectory[], 
     flipper.down = down
     flipper.held = 0
     if (down && phase === 'relaunch') relaunchSide = side
-    if (down && phase === 'ready') feed(side)
+    if (down && phase === 'ready') {
+      wave.advance(0)
+      feed(side)
+    }
     if (!down && phase === 'live') {
       for (const ball of balls) {
         if (ball.cradle !== side) continue
@@ -306,7 +310,8 @@ export function createMatch(setup: { siegeBoss?: boolean, balls?: Trajectory[], 
   return {
     slugs: cannons.slugs, wave, balls, flippers, bumpers, flip, advance, aimDots,
     get boss() { return boss },
-    shards: scrap.shards,
+    waveNumber: setup.siegeBoss ? 6 : 1,
+    shards: scrap.shards, capacity,
     get armed() { return armed() },
     get multiballSeconds() { return multiballTicks * stepSeconds },
     get meter() { return scrap.meter },

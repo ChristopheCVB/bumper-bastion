@@ -76,3 +76,29 @@ it('a slower square hit leaves the Swarmer alive while the ball passes through c
   expect(match.wave.active[0]!.hp).toBeGreaterThan(0.4)
   expect(match.wave.active[0]!.z).toBeLessThan(0)
 })
+
+it('sends eight opening trios through the center and alternating banks over 20 active seconds', () => {
+  const match = createMatch()
+  match.flip(-1, true)
+  const center = [[0, -3.3], [0, -4.1], [0, -4.9]] as const
+  const west = [[-1.25, -5.7], [1.25, -6.1], [-2.05, -6.8]] as const
+  const east = [[1.25, -5.7], [-1.25, -6.1], [2.05, -6.8]] as const
+  const beats = [center, west, center, east, center, west, center, east]
+  let tick = 0
+  for (const [group, trio] of beats.entries()) {
+    const arrivalTick = Math.ceil(group * 4800 / 7)
+    if (group > 0) {
+      for (; tick < arrivalTick - 1; tick++) match.advance()
+      expect(match.wave.active.length + match.wave.resolved).toBe(group * 3)
+      match.advance()
+      tick++
+    }
+    expect(match.wave.active.length + match.wave.resolved).toBe((group + 1) * 3)
+    const arrivals = match.wave.active.slice(-3)
+    for (const [lane, [x, z]] of trio.entries()) {
+      expect(arrivals[lane]!.x).toBeCloseTo(x, 4)
+      expect(arrivals[lane]!.z).toBeCloseTo(z, 2)
+    }
+  }
+  expect(match.wave.total).toBe(24)
+})

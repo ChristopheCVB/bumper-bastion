@@ -3,12 +3,15 @@ export const swarmerRadius = 0.31
 export type Arrival = { x: number, z: number, arrives?: number }
 export type Swarmer = { id: number, x: number, z: number, hp: number, vx: number, vz: number }
 
-const formation: Arrival[] = [
+const openingRoutes = [
   { x: 0, z: -3.3 }, { x: 0, z: -4.1 }, { x: 0, z: -4.9 },
-  { x: -1.28, z: -6.72, arrives: 4.1 }, { x: -1.25, z: -5.5, arrives: 4.1 }, { x: 1.23, z: -6.1, arrives: 4.1 },
-  { x: 1.28, z: -6.7, arrives: 8 }, { x: 1.25, z: -5.5, arrives: 8 }, { x: -1.23, z: -6.1, arrives: 8 },
-  { x: 0, z: -6.9, arrives: 12 }, { x: -1.25, z: -6.6, arrives: 16 }, { x: 1.25, z: -6.6, arrives: 20 },
+  { x: -1.25, z: -5.7 }, { x: 1.25, z: -6.1 }, { x: -2.05, z: -6.8 },
 ]
+const formation: Arrival[] = Array.from({ length: 24 }, (_, i) => {
+  const point = openingRoutes[i % 6]!
+  const mirror = Math.floor(i / 6) % 2 === 1
+  return { x: mirror ? -point.x : point.x, z: point.z, arrives: Math.floor(i / 3) * 20 / 7 }
+})
 
 export function createWave(arrivals: Arrival[] = formation, onDefeat?: (enemy: Swarmer) => void) {
   const active: Swarmer[] = []
@@ -24,7 +27,7 @@ export function createWave(arrivals: Arrival[] = formation, onDefeat?: (enemy: S
 
   function advance(seconds: number) {
     time += seconds
-    while (pending[0] && pending[0].arrives <= time) active.push(pending.shift()!)
+    while (pending[0] && pending[0].arrives <= time + 1e-9) active.push(pending.shift()!)
     for (const enemy of active) {
       enemy.x = Math.max(-3.2, Math.min(3.2, enemy.x + enemy.vx * seconds))
       enemy.z += (marchSpeed + enemy.vz) * seconds
