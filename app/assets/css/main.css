@@ -1,101 +1,30 @@
 @import "tailwindcss";
-@import "@nuxt/ui";
 
-body {
-  background: #0c1211;
-  color: #e8e5d7;
-  font-family: "Barlow", system-ui, sans-serif;
-}
-main {
-  display: grid;
-  min-height: 100dvh;
-  place-items: center;
-}
-.table-frame {
-  position: relative;
-  width: min(100%, 177.7778dvh);
-  aspect-ratio: 16 / 9;
-  overflow: hidden;
-  container-type: inline-size;
-  background: #111b19;
-  box-shadow: inset 0 0 0 1px #47554d;
-}
-.playfield { width: 100%; aspect-ratio: 16 / 9; position: relative; }
-.table-title, .table-readout, .controls {
-  position: absolute;
-  left: 4.5%;
-}
-.table-title { top: 9%; width: 23%; }
-h1 {
-  font: 800 clamp(1.3rem, 5cqw, 5.25rem)/0.88 "Barlow Condensed", Impact, sans-serif;
-  letter-spacing: -0.055em;
-  text-transform: uppercase;
-  color: #eae5d2;
-}
-.table-readout { bottom: 22%; width: 22%; }
-output { display: block; color: #f3cb8b; font-weight: 650; font-size: clamp(0.7rem, 1.45cqw, 1.5rem); }
-.table-readout p { margin-top: 0.6em; color: #a4b7aa; font-size: clamp(0.6rem, 1.1cqw, 1.1rem); line-height: 1.45; }
-.controls { right: 4.5%; bottom: 7%; display: flex; justify-content: space-between; pointer-events: none; }
-.controls button {
-  display: flex; align-items: center; gap: 0.65em; color: #bbd0c4; font-weight: 600;
-  font-size: clamp(0.65rem, 1.05cqw, 1rem); touch-action: none; cursor: pointer; pointer-events: auto; user-select: none;
-}
-.controls kbd {
-  display: grid; place-items: center; min-width: 2.6em; aspect-ratio: 1; background: #20342f;
-  border: 1px solid #5b867a; border-bottom-width: 3px; border-radius: 0.25em; color: #9cf2d8;
-}
-.controls button:last-child kbd { color: #f2c08a; border-color: #9a734e; background: #362d23; }
-.controls button[aria-pressed="true"] kbd { background: #556047; border-bottom-width: 1px; }
+@theme {
+  --font-sans: "Barlow", system-ui, sans-serif;
+  --font-display: "Barlow Condensed", Impact, sans-serif;
 
-.wave-readout {
-  position: absolute; top: 12%; right: 4.5%; width: 16%; text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-.wave-readout div + div { margin-top: 1.4cqw; }
-.wave-readout dt { color: #a4b7aa; text-transform: uppercase; letter-spacing: 0.1em; font-size: clamp(0.55rem, 0.95cqw, 1rem); }
-.wave-readout dd { color: #eae5d2; font-weight: 650; font-size: clamp(0.8rem, 1.85cqw, 2rem); }
+  --color-page: #0c1211;
+  --color-page-ink: #e8e5d7;
+  --color-table: #111b19;
+  --color-table-edge: #47554d;
+  --color-table-ink: #eae5d2;
+  --color-table-muted: #a4b7aa;
+  --color-table-status: #f3cb8b;
+  --color-control-label: #bbd0c4;
+  --color-key-left: #20342f;
+  --color-key-left-edge: #5b867a;
+  --color-key-left-ink: #9cf2d8;
+  --color-key-right: #362d23;
+  --color-key-right-edge: #9a734e;
+  --color-key-right-ink: #f2c08a;
+  --color-key-pressed: #556047;
 
-@media (max-width: 640px) and (orientation: portrait) {
-  .table-frame {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "title" "hud" "board" "apron" "controls";
-    grid-template-rows: auto auto minmax(0, 1fr) auto auto;
-    height: 100dvh;
-    aspect-ratio: auto;
-    padding-block: 0.75rem;
-    gap: 0.5rem;
+  --spacing-table-gutter: 4.5%;
+}
+
+@layer base {
+  body {
+    @apply bg-page font-sans text-page-ink;
   }
-  .table-title, .wave-readout, .table-readout, .controls {
-    position: static;
-    width: auto;
-    margin-inline: 4.5%;
-  }
-  .table-title { grid-area: title; }
-  .table-title h1 { font-size: 1.8rem; }
-  .playfield {
-    grid-area: board;
-    align-self: center;
-    height: 100%;
-    max-height: 170cqw;
-    aspect-ratio: auto;
-    overflow: hidden;
-  }
-  .wave-readout {
-    grid-area: hud;
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    grid-template-rows: repeat(2, 1fr);
-    min-height: 5.75rem;
-    gap: 0.4rem;
-    text-align: left;
-  }
-  .wave-readout div + div { margin-top: 0; }
-  .wave-readout dt { font-size: 0.625rem; line-height: 1.3; }
-  .wave-readout dd { font-size: 0.95rem; line-height: 1.4; }
-  .table-readout { grid-area: apron; min-height: 4.75rem; }
-  .table-readout output { font-size: 0.95rem; }
-  .table-readout p { font-size: 0.8rem; }
-  .controls { grid-area: controls; }
-  .controls button { min-height: 44px; font-size: 0.8rem; }
 }
