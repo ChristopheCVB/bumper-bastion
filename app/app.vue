@@ -2,13 +2,15 @@
 import { PerspectiveCamera } from 'three'
 import { playChime } from '~/game/chime'
 import { createTableAudio } from '~/game/audio'
-import { createMatch, gateMaxHp, multiballDuration, stepSeconds, type Side } from '~/game/match'
+import { createMatch, gateMaxHp, multiballDuration, stepSeconds, type MatchSetup, type Side } from '~/game/match'
 import { bossMaxHp } from '~/game/siege-boss'
 
 useSeoMeta({ title: 'Bumper Bastion' })
 const sides = [-1, 1] as const
+const props = defineProps<{ matchSetup?: MatchSetup }>()
 const audio = createTableAudio()
 const game = shallowRef(createMatch({
+  ...props.matchSetup,
   onBounce: frequency => audio.withContext(context => playChime(context, frequency)),
 }))
 const frame = ref(0)
@@ -119,7 +121,7 @@ onBeforeUnmount(() => {
         <output v-else>{{ game.status }}</output>
         <p v-if="game.boss?.hp === 0 && game.wave.active.length && (game.phase === 'live' || game.phase === 'relaunch')">Siege Boss defeated. Clear the remaining escorts.</p>
         <p v-if="game.phase === 'relaunch'">Press either flipper to choose the launch side.</p>
-        <p v-else-if="game.phase !== 'clear' && game.phase !== 'lost'">Tap as the ball arrives. Hold early to aim, then release to shoot.</p>
+        <p v-else-if="game.phase === 'live' || game.phase === 'ready'">Tap as the ball arrives. Hold early to aim, then release to shoot.</p>
       </div>
       <div class="controls">
         <button

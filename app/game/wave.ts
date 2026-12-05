@@ -15,19 +15,36 @@ const formation: Arrival[] = Array.from({ length: 24 }, (_, i) => {
 
 export function createWave(arrivals: Arrival[] = formation, onDefeat?: (enemy: Swarmer) => void) {
   const active: Swarmer[] = []
-  const pending = arrivals.map(({ x, z, arrives = 0 }, id) => ({
-    id, x, z, arrives, hp: 1, vx: 0, vz: 0,
-  })).sort((a, b) => a.arrives - b.arrives)
-  let total = arrivals.length
-  function reinforce(group: Arrival[]) {
-    for (const { x, z } of group) active.push({ id: total++, x, z, hp: 1, vx: 0, vz: 0 })
-  }
+  let pending: (Swarmer & { arrives: number })[] = []
+  let nextId = 0
+  let total = 0
   let time = 0
   let defeated = 0
+
+  function newEnemy({ x, z }: Arrival): Swarmer {
+    return { id: nextId++, x, z, hp: 1, vx: 0, vz: 0 }
+  }
+
+  function reinforce(group: Arrival[]) {
+    for (const arrival of group) active.push(newEnemy(arrival))
+    total += group.length
+  }
+
+  function start(roster: Arrival[]) {
+    active.length = 0
+    total = roster.length
+    time = 0
+    defeated = 0
+    pending = roster.map(arrival => ({
+      ...newEnemy(arrival), arrives: arrival.arrives ?? 0,
+    })).sort((a, b) => a.arrives - b.arrives)
+  }
+  start(arrivals)
 
   function advance(seconds: number) {
     time += seconds
     while (pending[0] && pending[0].arrives <= time + 1e-9) active.push(pending.shift()!)
+    if (seconds === 0) return
     for (const enemy of active) {
       enemy.x = Math.max(-3.2, Math.min(3.2, enemy.x + enemy.vx * seconds))
       enemy.z += (marchSpeed + enemy.vz) * seconds
@@ -56,7 +73,7 @@ export function createWave(arrivals: Arrival[] = formation, onDefeat?: (enemy: S
   }
 
   return {
-    active, advance, damage, reachGate, reinforce,
+    active, advance, damage, reachGate, start, reinforce,
     get total() { return total },
     get defeated() { return defeated },
     get resolved() { return total - active.length - pending.length },
