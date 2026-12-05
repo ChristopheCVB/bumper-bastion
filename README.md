@@ -18,6 +18,16 @@ mise exec -- pnpm test
 mise exec -- pnpm build
 ```
 
+## Environment
+
+Copy `.env.example` to `.env` for local configuration. When using server sessions
+or derived secrets, set `NUXT_APP_SECRET` to a value generated with
+`openssl rand -base64 32`.
+
+For production, provide `NUXT_APP_SECRET` as a runtime environment variable. Use
+a separate value per environment and keep it stable across deployments and
+instances. [Nuxt application secret](https://nuxt.com/docs/4.x/guide/going-further/runtime-config#application-secret)
+
 ## Production image
 
 Build and run the same image used by CI.
