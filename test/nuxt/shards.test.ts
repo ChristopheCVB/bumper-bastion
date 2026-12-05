@@ -26,16 +26,16 @@ it('a nearby Live ball draws in a Scrap Shard and earns one apron light even wit
   expect(match.meter).toBe(1)
 })
 
-it('five Scrap Shards fill the Multiball meter and the sixth stays available', () => {
+it('16 Scrap Shards fill the Multiball meter and the seventeenth stays available', () => {
   const match = createMatch({
     balls: [{ x: 0, z: 2, vx: 0, vz: -28 }],
     swarmers: [
-      ...[1.4, 0.8, 0.2, -0.4, -1.0, -1.6].map(z => ({ x: 0, z })),
+      ...Array.from({ length: 17 }, () => ({ x: 0, z: 1.5 })),
       { x: 2, z: -6 },
     ],
   })
-  for (let i = 0; i < 160 && match.meter < 5; i++) match.advance()
-  expect(match.wave.defeated).toBe(6)
-  expect(match.meter).toBe(5)
+  for (let i = 0; i < 160 && match.meter < 16; i++) match.advance()
+  expect(match.wave.defeated).toBe(17)
+  expect(match.meter).toBe(16)
   expect(match.shards).toHaveLength(1)
 })
