@@ -4,7 +4,7 @@ const route = useRoute()
 
 <template>
   <UApp>
-    <CombinedPlaytest v-if="route.query.prototype === 'combined'" />
+    <MultiballPlaytest v-if="route.query.prototype === 'multiball'" />
     <UContainer v-else as="main" class="py-12">
       <h1 class="text-3xl font-semibold">Bumper Bastion</h1>
     </UContainer>

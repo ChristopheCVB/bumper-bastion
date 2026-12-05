@@ -12,11 +12,26 @@ const holdTime = 0.15
 const swarmerRadius = 0.31
 const cannonInterval = 2.4
 const relaunchLength = 2
+export const multiballLength = 10
+export type ChargeTarget = 3 | 5
+export type ActivePickups = 'bank' | 'leave'
 
 export type Side = -1 | 1
-export type Layout = 'aligned' | 'staggered'
-export type Feedback = 'full' | 'light'
 type ShotKind = 'tap' | 'cradle'
+type Shot = { kind: ShotKind, hits: number, kills: number, combo: boolean }
+type Ball = {
+  id: number
+  x: number
+  z: number
+  vx: number
+  vz: number
+  temporary: boolean
+  cradle?: Flipper
+  cradleTime: number
+  shot?: Shot
+}
+type ScrapShard = { id: number, x: number, z: number }
+type FadingBall = { id: number, x: number, z: number, left: number }
 type Phase = 'ready' | 'live' | 'relaunch' | 'clear' | 'lost'
 
 export function shotHeading(side: Side, angle: number, speed: number) {
@@ -40,16 +55,19 @@ type Swarmer = ReturnType<typeof makeSwarmer>
 
 type Slug = { id: number, x: number, z: number, vx: number, vz: number, left: number, tier: number }
 
-export function makeShotTable(layout: Layout = 'aligned') {
-  const ball = { x: 0, z: 0, vx: 0, vz: 0 }
+export function makeShotTable(chargeTarget: ChargeTarget = 3, activePickups: ActivePickups = 'bank') {
+  const balls: Ball[] = []
+  const shards: ScrapShard[] = []
+  const fadingBalls: FadingBall[] = []
+  let ballId = 0
+  let shardId = 0
   const flippers = [makeFlipper(-1), makeFlipper(1)]
-  const staggered = layout === 'staggered'
   const bumpers = [
-    makeCannon('West', -2.35, staggered ? -2.05 : -3.1, 0.64),
+    makeCannon('West', -2.35, -3.1, 0.64),
     makeCannon('Crown', 0, -5.95, 0.68),
-    makeCannon('East', 2.35, staggered ? -3.85 : -3.1, 0.64),
-    makeCannon('Upper west', -2.25, staggered ? -5.4 : -6.2),
-    makeCannon('Upper east', 2.25, staggered ? -6.65 : -6.2),
+    makeCannon('East', 2.35, -3.1, 0.64),
+    makeCannon('Upper west', -2.25, -6.2),
+    makeCannon('Upper east', 2.25, -6.2),
   ]
   const enemies = [
     makeSwarmer(1, 0, -2.6, 0),
@@ -61,12 +79,16 @@ export function makeShotTable(layout: Layout = 'aligned') {
     makeSwarmer(7, 1.28, -6.7, 8),
     makeSwarmer(8, 1.25, -5.5, 8),
     makeSwarmer(9, -1.23, -6.1, 8),
+    makeSwarmer(10, -1.20, -6.6, 13),
+    makeSwarmer(11, 0, -4.6, 13),
+    makeSwarmer(12, 1.20, -6.6, 13),
+    makeSwarmer(13, 1.23, -6.2, 19),
+    makeSwarmer(14, -1.23, -6.2, 19),
+    makeSwarmer(15, 0, -3.9, 19),
   ]
   const slugs: Slug[] = []
   const sounds: number[] = []
   let slugId = 0
-  let cradle: Flipper | undefined
-  let cradleTime = 0
   let phase: Phase = 'ready'
   let time = 0
   let hitStop = 0
@@ -84,16 +106,25 @@ export function makeShotTable(layout: Layout = 'aligned') {
   let lastCombo = ''
   let tapCombos = 0
   let cradleCombos = 0
-  let shot: { kind: ShotKind, hits: number, kills: number, combo: boolean } | undefined
+  let scrap = 0
+  let pickups = 0
+  let activations = 0
+  let multiballUntil = 0
+  let shake = 0
+  let expiryCue = 0
+  let collectedFlash = 0
+
+  function addBall(x: number, z: number, vx: number, vz: number, temporary = false) {
+    const ball: Ball = { id: ++ballId, x, z, vx, vz, temporary, cradleTime: 0 }
+    balls.push(ball)
+    return ball
+  }
 
   function feed(side: Side) {
-    Object.assign(ball, { x: side * 1.87, z: -0.15, vx: 0, vz: 5.4 })
+    addBall(side * 1.87, -0.15, 0, 5.4)
     phase = 'live'
     lastSide = side
-    cradle = undefined
-    cradleTime = 0
     relaunch = 0
-    shot = undefined
     status = 'Ball incoming'
     sounds.push(162)
     for (const enemy of enemies) {
@@ -101,22 +132,21 @@ export function makeShotTable(layout: Layout = 'aligned') {
     }
   }
 
-  function prepareTierUpPreview() {
-    const crown = bumpers[1]!
-    crown.hits = 2
-    for (const enemy of enemies) enemy.arrives = Infinity
+  function prepareActivationPractice() {
+    scrap = chargeTarget - 1
+    shards.push({ id: ++shardId, x: 0, z: -3.1 })
+    addBall(0, 0.4, 0, -16)
     phase = 'live'
-    Object.assign(ball, { x: crown.x, z: crown.z + 4.5, vx: 0, vz: -18 })
-    status = 'Crown · one hit to Tier 1'
+    status = 'One shard to arm multiball'
   }
 
-  function aim() {
-    const sweep = ((cradleTime + 0.27) % 1.8) / 0.9
+  function aim(ball: Ball) {
+    const sweep = ((ball.cradleTime + 0.27) % 1.8) / 0.9
     return 0.05 + (1 - Math.abs(sweep - 1)) * 0.93
   }
 
-  function startShot(kind: ShotKind) {
-    shot = { kind, hits: 0, kills: 0, combo: false }
+  function startShot(ball: Ball, kind: ShotKind) {
+    ball.shot = { kind, hits: 0, kills: 0, combo: false }
     if (kind === 'tap') taps++
     else releases++
     status = kind === 'tap' ? 'Tap shot' : 'Cradle release'
@@ -129,12 +159,79 @@ export function makeShotTable(layout: Layout = 'aligned') {
     flipper.held = 0
     if (down && phase === 'ready') feed(side)
     if (down && phase === 'relaunch') nextSide = side
-    if (!down && cradle === flipper && phase === 'live') {
-      const heading = shotHeading(side, aim(), 22)
-      ball.vx = heading.x
-      ball.vz = heading.z
-      cradle = undefined
-      startShot('cradle')
+    const cradled = balls.find(ball => ball.cradle === flipper)
+    if (!down && cradled && phase === 'live') {
+      const heading = shotHeading(side, aim(cradled), 22)
+      cradled.vx = heading.x
+      cradled.vz = heading.z
+      cradled.cradle = undefined
+      startShot(cradled, 'cradle')
+    }
+  }
+
+  function collectScrap(ball: Ball) {
+    if (scrap >= chargeTarget || (multiballUntil > 0 && activePickups === 'leave')) return
+    for (let index = shards.length - 1; index >= 0; index--) {
+      const shard = shards[index]!
+      const dx = ball.x - shard.x
+      const dz = ball.z - shard.z
+      const distance = Math.hypot(dx, dz)
+      if (distance > 0.85) continue
+      if (distance > 0.48) {
+        const pull = Math.min(1, stepSeconds * (9 + 12 * (1 - distance)))
+        shard.x += dx * pull
+        shard.z += dz * pull
+        continue
+      }
+      shards.splice(index, 1)
+      scrap++
+      pickups++
+      collectedFlash = 0.24
+      sounds.push(scrap === chargeTarget ? 1000 : 590 + scrap * 50)
+      if (scrap >= chargeTarget) break
+    }
+  }
+
+  function startMultiball(ball: Ball) {
+    scrap = 0
+    multiballUntil = time + multiballLength
+    activations++
+    shake = 0.34
+    expiryCue = 0
+    for (const side of [-1, 1]) {
+      const x = Math.max(-3.1, Math.min(3.1, ball.x + side * 0.69))
+      const z = Math.min(6.7, ball.z + 0.54)
+      addBall(x, z, side * 5.8, 8.5, true)
+    }
+    sounds.push(262, 392, 523)
+  }
+
+  function endMultiball() {
+    multiballUntil = 0
+    if (balls.length === 0) return
+    const survivor = balls.find(ball => !ball.temporary) ?? balls[0]!
+    survivor.temporary = false
+    for (const ball of balls) {
+      if (ball === survivor) continue
+      fadingBalls.push({ id: ball.id, x: ball.x, z: ball.z, left: 0.42 })
+    }
+    balls.splice(0, balls.length, survivor)
+    expiryCue = 1.45
+    sounds.push(255)
+  }
+
+  function resolveBallDrains() {
+    for (let index = balls.length - 1; index >= 0; index--) {
+      if (balls[index]!.z > table.bottom) balls.splice(index, 1)
+    }
+    if (balls.length > 0) return
+    multiballUntil = 0
+    loseGateHp()
+    if (gateHp > 0) {
+      phase = 'relaunch'
+      relaunch = relaunchLength
+      nextSide = lastSide === -1 ? 1 : -1
+      status = 'Relaunch'
     }
   }
 
@@ -143,20 +240,21 @@ export function makeShotTable(layout: Layout = 'aligned') {
     gateFlash = 1
     if (gateHp > 0) return
     phase = 'lost'
-    cradle = undefined
+    multiballUntil = 0
     relaunch = 0
     status = 'Bastion Gate breached'
   }
 
-  function takeHit(enemy: Swarmer, damage: number, source: 'ball' | 'cannon') {
+  function takeHit(enemy: Swarmer, damage: number, ball?: Ball) {
     enemy.hp -= damage
     enemy.flash = 1
     if (enemy.hp > 0) return false
     enemy.down = true
     enemy.visible = false
-    if (source === 'ball') {
+    shards.push({ id: ++shardId, x: enemy.x, z: enemy.z })
+    if (ball) {
       crushes++
-      if (shot) shot.kills++
+      if (ball.shot) ball.shot.kills++
     } else {
       turretKills++
     }
@@ -194,7 +292,7 @@ export function makeShotTable(layout: Layout = 'aligned') {
     }
   }
 
-  function hitBumper(bumper: Cannon, feedback: Feedback) {
+  function hitBumper(ball: Ball, bumper: Cannon) {
     const x = ball.x - bumper.x
     const z = ball.z - bumper.z
     const distance = Math.hypot(x, z)
@@ -213,11 +311,10 @@ export function makeShotTable(layout: Layout = 'aligned') {
     bumper.hits++
     bumper.tier = Math.min(3, Math.floor(bumper.hits / 3))
     bumper.flash = 1
+    const shot = ball.shot
     if (shot) shot.hits++
-    if (feedback === 'full') {
-      sounds.push(330 * 2 ** (Math.min((shot?.hits ?? 1) - 1, 8) / 5))
-      if (bumper.tier > previousTier) hitStop = 0.025
-    }
+    sounds.push(330 * 2 ** (Math.min((shot?.hits ?? 1) - 1, 8) / 5))
+    if (bumper.tier > previousTier) hitStop = 0.025
     if (bumper.tier) {
       bumper.readyAt = time + cannonInterval
       fire(bumper)
@@ -230,9 +327,10 @@ export function makeShotTable(layout: Layout = 'aligned') {
       lastCombo = (shot.kind === 'tap' ? 'Tap → ' : 'Cradle → ') + bumper.name
       status = 'Crush + charge'
     }
+    if (scrap >= chargeTarget && multiballUntil === 0) startMultiball(ball)
   }
 
-  function hitSwarmer(enemy: Swarmer) {
+  function hitSwarmer(ball: Ball, enemy: Swarmer) {
     const x = ball.x - enemy.x
     const z = ball.z - enemy.z
     const distance = Math.hypot(x, z)
@@ -242,7 +340,7 @@ export function makeShotTable(layout: Layout = 'aligned') {
     const nz = z / distance
     const closing = (enemy.vx - ball.vx) * nx + (enemy.vz + 0.6 - ball.vz) * nz
     if (closing <= 0) return
-    if (takeHit(enemy, closing / 12, 'ball')) {
+    if (takeHit(enemy, closing / 12, ball)) {
       ball.vx *= 0.95
       ball.vz *= 0.95
       status = 'Swarmer crushed'
@@ -257,7 +355,7 @@ export function makeShotTable(layout: Layout = 'aligned') {
     status = 'Glancing hit'
   }
 
-  function hitFlipper(flipper: Flipper, rising: boolean) {
+  function hitFlipper(ball: Ball, flipper: Flipper, rising: boolean) {
     if (ball.vz <= 0) return
     const dx = -flipper.side * Math.cos(flipper.angle)
     const dz = -Math.sin(flipper.angle)
@@ -266,10 +364,11 @@ export function makeShotTable(layout: Layout = 'aligned') {
     const along = Math.max(0, Math.min(batLength, x * dx + z * dz))
     if (Math.hypot(x - along * dx, z - along * dz) > ballRadius + batRadius) return
 
-    if (flipper.down && flipper.held >= holdTime && ball.vz < 13) {
-      cradle = flipper
-      cradleTime = 0
-      shot = undefined
+    if (flipper.down && flipper.held >= holdTime && ball.vz < 13
+      && !balls.some(other => other.cradle === flipper)) {
+      ball.cradle = flipper
+      ball.cradleTime = 0
+      ball.shot = undefined
       status = 'Cradled'
       return
     }
@@ -277,7 +376,7 @@ export function makeShotTable(layout: Layout = 'aligned') {
     ball.vx = heading.x
     ball.vz = heading.z
     ball.z -= 0.12
-    if (rising) startShot('tap')
+    if (rising) startShot(ball, 'tap')
   }
 
   function advanceEnemies() {
@@ -292,10 +391,10 @@ export function makeShotTable(layout: Layout = 'aligned') {
     }
   }
 
-  function advanceBall(rising: boolean[], feedback: Feedback) {
-    if (cradle) {
-      cradleTime += stepSeconds
-      ball.x = cradle.side * 1.83
+  function advanceBall(ball: Ball, rising: boolean[]) {
+    if (ball.cradle) {
+      ball.cradleTime += stepSeconds
+      ball.x = ball.cradle.side * 1.83
       ball.z = 5.05
       ball.vx = 0
       ball.vz = 0
@@ -320,10 +419,11 @@ export function makeShotTable(layout: Layout = 'aligned') {
       ball.vz = Math.abs(ball.vz) * 0.9
     }
     for (const enemy of enemies) {
-      if (enemy.visible && !enemy.down) hitSwarmer(enemy)
+      if (enemy.visible && !enemy.down) hitSwarmer(ball, enemy)
     }
-    for (const bumper of bumpers) hitBumper(bumper, feedback)
-    flippers.forEach((flipper, index) => hitFlipper(flipper, rising[index]!))
+    collectScrap(ball)
+    for (const bumper of bumpers) hitBumper(ball, bumper)
+    flippers.forEach((flipper, index) => hitFlipper(ball, flipper, rising[index]!))
   }
 
   function advanceSlugs() {
@@ -335,7 +435,7 @@ export function makeShotTable(layout: Layout = 'aligned') {
       const target = enemies.find(enemy => enemy.visible && !enemy.down
         && Math.hypot(enemy.x - slug.x, enemy.z - slug.z) < swarmerRadius + 0.11)
       if (target) {
-        takeHit(target, 0.5 + slug.tier * 0.23, 'cannon')
+        takeHit(target, 0.5 + slug.tier * 0.23)
         if (slug.tier === 3 && !target.down) {
           target.vx += slug.vx * 0.09
           target.vz += slug.vz * 0.09
@@ -347,7 +447,7 @@ export function makeShotTable(layout: Layout = 'aligned') {
     }
   }
 
-  function advance(feedback: Feedback) {
+  function advance() {
     if (hitStop > 0) {
       hitStop = Math.max(0, hitStop - stepSeconds)
       return
@@ -358,6 +458,14 @@ export function makeShotTable(layout: Layout = 'aligned') {
       bumper.muzzle = Math.max(0, bumper.muzzle - stepSeconds * 8)
     }
     gateFlash = Math.max(0, gateFlash - stepSeconds * 2.8)
+    shake = Math.max(0, shake - stepSeconds)
+    expiryCue = Math.max(0, expiryCue - stepSeconds)
+    collectedFlash = Math.max(0, collectedFlash - stepSeconds)
+    for (let index = fadingBalls.length - 1; index >= 0; index--) {
+      const fading = fadingBalls[index]!
+      fading.left -= stepSeconds
+      if (fading.left <= 0) fadingBalls.splice(index, 1)
+    }
     const rising = flippers.map((flipper) => {
       if (flipper.down) flipper.held += stepSeconds
       const previous = flipper.angle
@@ -370,23 +478,15 @@ export function makeShotTable(layout: Layout = 'aligned') {
     time += stepSeconds
     if (phase === 'live') {
       advanceEnemies()
-      advanceBall(rising, feedback)
+      for (const ball of [...balls]) advanceBall(ball, rising)
       for (const enemy of enemies) {
         if (!enemy.visible || enemy.down || enemy.z < 6.9) continue
         enemy.visible = false
         enemy.down = true
         loseGateHp()
       }
-      if (ball.z > table.bottom) {
-        loseGateHp()
-        shot = undefined
-        if (gateHp > 0) {
-          phase = 'relaunch'
-          relaunch = relaunchLength
-          nextSide = lastSide === -1 ? 1 : -1
-          status = 'Relaunch'
-        }
-      }
+      resolveBallDrains()
+      if (multiballUntil > 0 && time >= multiballUntil) endMultiball()
     } else {
       relaunch -= stepSeconds
       if (relaunch <= 0) feed(nextSide)
@@ -398,7 +498,7 @@ export function makeShotTable(layout: Layout = 'aligned') {
     advanceSlugs()
     if (enemies.every(enemy => enemy.down)) {
       if (clearAt === Infinity) clearAt = time + 1.3
-      if (time >= clearAt) {
+      if (time >= clearAt && multiballUntil === 0) {
         phase = 'clear'
         status = 'Wave cleared'
       }
@@ -406,17 +506,27 @@ export function makeShotTable(layout: Layout = 'aligned') {
   }
 
   return {
-    ball,
+    balls,
+    shards,
+    fadingBalls,
+    chargeTarget,
     flippers,
     bumpers,
     enemies,
     slugs,
     sounds,
     advance,
-    prepareTierUpPreview,
+    prepareActivationPractice,
     flip,
     aim,
-    get cradle() { return cradle },
+    get scrap() { return scrap },
+    get pickups() { return pickups },
+    get activations() { return activations },
+    get multiball() { return Math.max(0, multiballUntil - time) },
+    get armed() { return multiballUntil === 0 && scrap >= chargeTarget },
+    get shake() { return shake },
+    get expiryCue() { return expiryCue },
+    get collectedFlash() { return collectedFlash },
     get phase() { return phase },
     get status() { return status },
     get taps() { return taps },

@@ -1,24 +1,14 @@
 <script setup lang="ts">
-// Throwaway playtest for clearing a lane and charging a bumper in the same shot.
+// Throwaway playtest for charging, activating, and ending multiball.
 import { PerspectiveCamera } from 'three'
-import { gateMaxHp, makeShotTable, stepSeconds, type Feedback, type Layout, type Side } from './combined-playtest-physics'
+import { gateMaxHp, makeShotTable, stepSeconds, type ActivePickups, type ChargeTarget, type Side } from './multiball-playtest-physics'
 
 const route = useRoute()
 const router = useRouter()
-const layout = computed<Layout>(() => route.query.layout === 'staggered' ? 'staggered' : 'aligned')
-const feedback = computed<Feedback>(() => route.query.feedback === 'light' ? 'light' : 'full')
-const layouts: { value: Layout, label: string }[] = [
-  { value: 'aligned', label: 'Aligned' },
-  { value: 'staggered', label: 'Staggered' },
-]
-const feedbackOptions: { value: Feedback, label: string }[] = [
-  { value: 'full', label: 'Full' },
-  { value: 'light', label: 'Light' },
-]
-const game = shallowRef(makeShotTable(layout.value))
-const preview = shallowRef<ReturnType<typeof makeShotTable>>()
-const displayedGame = computed(() => preview.value ?? game.value)
-let previewUntil = 0
+const chargeTarget = computed<ChargeTarget>(() => route.query.charge === '5' ? 5 : 3)
+const activePickups = computed<ActivePickups>(() => route.query.pickups === 'leave' ? 'leave' : 'bank')
+const cameraNudge = ref(true)
+const game = shallowRef(makeShotTable(chargeTarget.value, activePickups.value))
 const frame = ref(0)
 const aspect = ref(1.7)
 const stage = useTemplateRef<HTMLElement>('stage')
@@ -31,7 +21,7 @@ const camera = computed(() => {
   return perspective
 })
 
-useSeoMeta({ title: 'Core-loop playtest | Bumper Bastion', robots: 'noindex' })
+useSeoMeta({ title: 'Multiball playtest | Bumper Bastion', robots: 'noindex' })
 
 let audio: AudioContext | undefined
 function enableSound() {
@@ -39,7 +29,7 @@ function enableSound() {
   if (audio.state === 'suspended') void audio.resume()
 }
 function playSounds() {
-  for (const frequency of displayedGame.value.sounds.splice(0)) {
+  for (const frequency of game.value.sounds.splice(0)) {
     if (!audio || audio.state !== 'running') continue
     const time = audio.currentTime
     const oscillator = audio.createOscillator()
@@ -55,29 +45,22 @@ function playSounds() {
   }
 }
 
-function replayTierUp() {
+function practiceActivation() {
   enableSound()
-  const demo = makeShotTable(layout.value)
-  demo.prepareTierUpPreview()
-  preview.value = demo
-  previewUntil = performance.now() + 1550
-  frame.value++
+  resetTable()
+  game.value.prepareActivationPractice()
 }
-
-function selectLayout(value: Layout) {
-  void router.replace({ query: { ...route.query, layout: value } })
+function selectCharge(value: ChargeTarget) {
+  void router.replace({ query: { ...route.query, charge: String(value) } })
 }
-function selectFeedback(value: Feedback) {
-  void router.replace({ query: { ...route.query, feedback: value } })
+function selectPickups(value: ActivePickups) {
+  void router.replace({ query: { ...route.query, pickups: value } })
 }
 const keys: Record<string, Side> = { KeyA: -1, KeyD: 1, ArrowLeft: -1, ArrowRight: 1 }
 const held = new Set<string>()
 
 function setFlipper(side: Side, down: boolean) {
-  if (down) {
-    enableSound()
-    preview.value = undefined
-  }
+  if (down) enableSound()
   game.value.flip(side, down)
   frame.value++
 }
@@ -113,11 +96,12 @@ onMounted(() => {
     accumulator += Math.min((now - previous) / 1000, 0.05)
     previous = now
     while (accumulator >= stepSeconds) {
-      displayedGame.value.advance(feedback.value)
+      game.value.advance()
       accumulator -= stepSeconds
     }
     playSounds()
-    if (preview.value && now >= previewUntil) preview.value = undefined
+    const shake = cameraNudge.value ? game.value.shake : 0
+    camera.value.position.x = Math.sin(now / 11) * shake * 0.26
     frame.value++
     animation = requestAnimationFrame(tick)
   }
@@ -139,12 +123,11 @@ onBeforeUnmount(() => {
 
 
 function resetTable() {
-  preview.value = undefined
   held.clear()
-  game.value = makeShotTable(layout.value)
+  game.value = makeShotTable(chargeTarget.value, activePickups.value)
   frame.value++
 }
-watch(layout, resetTable)
+watch([chargeTarget, activePickups], resetTable)
 </script>
 
 <template>
@@ -152,7 +135,7 @@ watch(layout, resetTable)
     <header class="bench-header">
       <div>
         <p class="eyebrow">Bumper Bastion / Prototype</p>
-        <h1>Crush &amp; charge</h1>
+        <h1>Scrap &amp; multiball</h1>
       </div>
       <button class="return-button" type="button" @click="resetTable">Restart wave</button>
     </header>
@@ -160,12 +143,16 @@ watch(layout, resetTable)
     <div class="bench-grid">
       <section ref="stage" class="stage" aria-label="3D pinball table" :data-phase="game.phase">
         <TresCanvas :camera="camera" clear-color="#111a17">
-          <CombinedPlaytestScene :game="displayedGame" :feedback="feedback" :frame="frame" />
+          <MultiballPlaytestScene :game="game" :frame="frame" />
         </TresCanvas>
         <div class="stage-status" :data-frame="frame">
           <span class="signal" :class="{ alarm: game.gateFlash > 0 }" />
-          <span v-if="preview">Preview · {{ preview.status }}</span>
-          <span v-else-if="game.phase === 'relaunch'">Relaunch in {{ Math.ceil(game.relaunch) }} · {{ game.nextSide === -1 ? 'Left' : 'Right' }}</span>
+          <span v-if="game.phase === 'relaunch'">Relaunch in {{ Math.ceil(game.relaunch) }} · {{ game.nextSide === -1 ? 'Left' : 'Right' }}</span>
+          <span v-else-if="game.phase === 'lost' || game.phase === 'clear'">{{ game.status }}</span>
+          <span v-else-if="game.multiball > 0" data-multiball>Multiball · {{ Math.ceil(game.multiball) }}s · {{ game.balls.length }} {{ game.balls.length === 1 ? 'ball' : 'balls' }}</span>
+          <span v-else-if="game.expiryCue > 0">Back to one ball</span>
+          <span v-else-if="game.armed" data-armed>Meter full · Hit any bumper</span>
+          <span v-else-if="game.collectedFlash > 0">Scrap collected</span>
           <span v-else>{{ game.status }}</span>
         </div>
         <div class="flippers">
@@ -185,30 +172,42 @@ watch(layout, resetTable)
 
       <aside class="settings" aria-label="Playtest controls">
         <section>
-          <h2>One shot, two jobs</h2>
-          <p>Press <strong>A</strong> or <strong>D</strong> to launch. Tap a flipper as the ball arrives or hold it to cradle, then release when the guide lines up. A combo means knocking over a red Swarmer, then hitting a round bumper before the ball returns to the flippers.</p>
+          <h2>Fill the apron lights</h2>
+          <p>Press <strong>A</strong> or <strong>D</strong> to launch. Knock over a red enemy, then roll the ball near the gold shard it drops. Once the lights flash, hit a round bumper to add two balls for ten seconds.</p>
+          <button type="button" class="replay-button" @click="practiceActivation">Try an activation</button>
+          <p>This starts a practice wave with the meter one shard short. Watch the ball pick up the last shard and hit the Crown.</p>
         </section>
 
         <section>
-          <h2>Bumper layout</h2>
-          <div class="choices" aria-label="Bumper layout">
-            <button v-for="option in layouts" :key="option.value" type="button" :aria-pressed="layout === option.value" @click="selectLayout(option.value)">{{ option.label }}</button>
+          <h2>Shards to fill the meter</h2>
+          <div class="choices" aria-label="Shards to fill the meter">
+            <button v-for="target in ([3, 5] as const)" :key="target" type="button" :aria-pressed="chargeTarget === target" @click="selectCharge(target)">{{ target }} shards</button>
           </div>
         </section>
 
         <section>
-          <h2>Impact feedback</h2>
-          <div class="choices" aria-label="Impact feedback">
-            <button v-for="option in feedbackOptions" :key="option.value" type="button" :aria-pressed="feedback === option.value" @click="selectFeedback(option.value)">{{ option.label }}</button>
+          <h2>Scrap during multiball</h2>
+          <div class="choices" aria-label="Scrap during multiball">
+            <button type="button" :aria-pressed="activePickups === 'bank'" @click="selectPickups('bank')">Bank it</button>
+            <button type="button" :aria-pressed="activePickups === 'leave'" @click="selectPickups('leave')">Leave it</button>
           </div>
-          <p>{{ feedback === 'full' ? 'Watch the ring expand and listen for the chime. A tier-up briefly freezes the table.' : 'Watch the bumper flash and its charge lights change.' }}</p>
-          <button type="button" class="replay-button" @click="replayTierUp">Replay a tier-up</button>
+          <p>{{ activePickups === 'bank' ? 'Balls can collect shards for the next meter.' : 'Shards stay on the table until multiball ends.' }}</p>
+        </section>
+
+        <section>
+          <h2>Activation cue</h2>
+          <div class="choices">
+            <button type="button" :aria-pressed="cameraNudge" @click="cameraNudge = !cameraNudge">Camera nudge</button>
+          </div>
         </section>
 
         <section :data-frame="frame">
           <h2>Wave 1</h2>
           <dl>
             <div><dt>Gate HP</dt><dd data-stat="gate">{{ game.gateHp }} / {{ gateMaxHp }}</dd></div>
+            <div><dt>Scrap meter</dt><dd data-stat="scrap">{{ game.scrap }} / {{ chargeTarget }}</dd></div>
+            <div><dt>Shards collected</dt><dd>{{ game.pickups }}</dd></div>
+            <div><dt>Multiball starts</dt><dd data-stat="activations">{{ game.activations }}</dd></div>
             <div><dt>Swarmers crushed</dt><dd data-stat="crushes">{{ game.crushes }}</dd></div>
             <div><dt>Turret defeats</dt><dd>{{ game.turretKills }}</dd></div>
             <div><dt>Tap shots with both</dt><dd data-stat="tap-combos">{{ game.tapCombos }} / {{ game.taps }}</dd></div>

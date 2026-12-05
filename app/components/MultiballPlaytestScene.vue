@@ -1,19 +1,18 @@
 <script setup lang="ts">
-import { ballRadius, batLength, batRadius, gateMaxHp, shotHeading, table } from './combined-playtest-physics'
-import type { Feedback, makeShotTable } from './combined-playtest-physics'
+import { ballRadius, batLength, batRadius, gateMaxHp, multiballLength, shotHeading, table } from './multiball-playtest-physics'
+import type { makeShotTable } from './multiball-playtest-physics'
 
 const props = defineProps<{
   game: ReturnType<typeof makeShotTable>
-  feedback: Feedback
   frame: number
 }>()
 
 const aimDots = computed(() => {
   // Preview the release heading and side-wall banks. Collisions still follow the simulation.
   void props.frame
-  const { ball, cradle } = props.game
-  if (!cradle) return []
-  const heading = shotHeading(cradle.side, props.game.aim(), 1)
+  const ball = props.game.balls.find(ball => ball.cradle)
+  if (!ball?.cradle) return []
+  const heading = shotHeading(ball.cradle.side, props.game.aim(ball), 1)
   const dots: [number, number, number][] = []
   const wall = table.halfWidth - ballRadius
   for (let distance = 0.45; distance <= 13; distance += 0.35) {
@@ -94,7 +93,7 @@ const aimDots = computed(() => {
       <TresMeshBasicMaterial :color="bumper.tier === 3 || (bumper.hits % 3) >= pip ? '#ffe4a3' : '#583022'" />
     </TresMesh>
     <TresMesh
-      :visible="feedback === 'full' && bumper.flash > 0" :position="[0, 0.058, 0]"
+      :visible="bumper.flash > 0" :position="[0, 0.058, 0]"
       :rotation="[-Math.PI / 2, 0, 0]" :scale="1 + (1 - bumper.flash) * 0.9"
     >
       <TresRingGeometry :args="[bumper.radius + 0.13, bumper.radius + 0.2, 32]" />
@@ -127,9 +126,24 @@ const aimDots = computed(() => {
       <TresBoxGeometry :args="[5.2, 0.4, 0.74]" />
       <TresMeshStandardMaterial color="#473a31" :metalness="0.63" />
     </TresMesh>
-    <TresMesh v-for="pip in gateMaxHp" :key="pip" :position="[(pip - 3.5) * 0.40, 0.41, 0]">
-      <TresBoxGeometry :args="[0.28, 0.045, 0.27]" />
+    <TresMesh v-for="pip in gateMaxHp" :key="pip" :position="[(pip - 3.5) * 0.31, 0.41, -0.2]">
+      <TresBoxGeometry :args="[0.21, 0.045, 0.14]" />
       <TresMeshBasicMaterial :color="pip <= game.gateHp ? '#f5d485' : '#432722'" />
+    </TresMesh>
+    <TresMesh
+      v-for="pip in game.chargeTarget" :key="'scrap-' + pip"
+      :position="[(pip - (game.chargeTarget + 1) / 2) * 0.58, 0.43, 0.09]"
+    >
+      <TresBoxGeometry :args="[0.46, 0.055, 0.21]" />
+      <TresMeshBasicMaterial
+        :color="game.armed
+          ? (Math.floor(frame / 10) % 2 ? '#faffc4' : '#76ffd1')
+          : pip <= game.scrap ? '#49e8ba' : '#1f4b40'"
+      />
+    </TresMesh>
+    <TresMesh v-if="game.multiball > 0" :position="[0, 0.43, 0.32]" :scale="[game.multiball / multiballLength, 1, 1]">
+      <TresBoxGeometry :args="[2.7, 0.045, 0.084]" />
+      <TresMeshBasicMaterial color="#ffce76" />
     </TresMesh>
     <TresMesh v-for="side in [-1, 1]" :key="side" :position="[side * 2.66, 0.29, -0.11]">
       <TresBoxGeometry :args="[0.35, 0.12, 0.44]" />
@@ -156,8 +170,29 @@ const aimDots = computed(() => {
     <TresMeshBasicMaterial color="#fff8d5" />
   </TresMesh>
 
-  <TresMesh :visible="game.phase === 'live'" :position="[game.ball.x, ballRadius + 0.018, game.ball.z]">
+  <TresGroup v-for="shard in game.shards" :key="shard.id" :position="[shard.x, 0.16, shard.z]">
+    <TresMesh :rotation="[0, frame * 0.021 + shard.id, Math.PI / 5]">
+      <TresOctahedronGeometry :args="[0.21]" />
+      <TresMeshStandardMaterial color="#ffe486" emissive="#ffc456" :emissive-intensity="0.75" :metalness="0.42" />
+    </TresMesh>
+    <TresMesh :rotation="[-Math.PI / 2, 0, 0]" :position="[0, -0.07, 0]">
+      <TresRingGeometry :args="[0.22, 0.27, 16]" />
+      <TresMeshBasicMaterial color="#a47636" />
+    </TresMesh>
+  </TresGroup>
+
+  <TresMesh
+    v-for="ball in game.balls" :key="ball.id" :visible="game.phase === 'live'"
+    :position="[ball.x, ballRadius + 0.018, ball.z]"
+  >
     <TresSphereGeometry :args="[ballRadius, 20, 14]" />
-    <TresMeshStandardMaterial color="#edfdf3" :metalness="0.42" :roughness="0.22" :emissive="'#c9e6d6'" :emissive-intensity="0.33" />
+    <TresMeshStandardMaterial :color="ball.temporary ? '#ffe4a3' : '#edfdf3'" :metalness="0.42" :roughness="0.22" :emissive="ball.temporary ? '#efb95d' : '#c9e6d6'" :emissive-intensity="0.48" />
+  </TresMesh>
+  <TresMesh
+    v-for="ball in game.fadingBalls" :key="ball.id" :position="[ball.x, ballRadius + 0.018, ball.z]"
+    :scale="ball.left / 0.42"
+  >
+    <TresSphereGeometry :args="[ballRadius, 12, 8]" />
+    <TresMeshBasicMaterial color="#ffdc8a" :transparent="true" :opacity="ball.left / 0.42" :depth-write="false" />
   </TresMesh>
 </template>
