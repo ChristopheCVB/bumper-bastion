@@ -228,7 +228,11 @@ onBeforeUnmount(() => faceplates.value.forEach(texture => texture.dispose()))
   <TresGroup v-for="enemy in game.wave.active" :key="'swarmer' + enemy.id" :position="[enemy.x, 0.2, enemy.z]">
     <TresMesh :scale="[0.84, 0.65, 1.05]">
       <TresIcosahedronGeometry :args="[swarmerRadius, 0]" />
-      <TresMeshStandardMaterial :color="enemy.hp < 1 ? '#ffa078' : '#c54946'" :roughness="0.5" />
+      <TresMeshStandardMaterial :color="enemy.role === 'Shieldbearer' ? '#566d89' : enemy.hp < 1 ? '#ffa078' : '#c54946'" :roughness="0.5" />
+    </TresMesh>
+    <TresMesh v-if="enemy.armored" :position="[0, 0.13, 0.23]">
+      <TresBoxGeometry :args="[0.82, 0.52, 0.14]" />
+      <TresMeshStandardMaterial color="#70d7ff" emissive="#168bcc" :emissive-intensity="0.7" />
     </TresMesh>
     <TresMesh v-for="side in [-1, 1]" :key="side" :position="[side * 0.21, -0.035, 0.05]" :rotation="[0, side * 0.35, 0]">
       <TresBoxGeometry :args="[0.085, 0.10, 0.32]" />

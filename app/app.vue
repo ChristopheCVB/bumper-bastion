@@ -121,6 +121,7 @@ onBeforeUnmount(() => {
         <output v-else>{{ game.status }}</output>
         <p v-if="game.boss?.hp === 0 && game.wave.active.length && (game.phase === 'live' || game.phase === 'relaunch')">Siege Boss defeated. Clear the remaining escorts.</p>
         <p v-if="game.phase === 'relaunch'">Press either flipper to choose the launch side.</p>
+        <p v-else-if="game.phase === 'live' && game.wave.active.some(enemy => enemy.armored)">Bank behind the blue plate to break the Shieldbearer’s armor.</p>
         <p v-else-if="game.phase === 'live' || game.phase === 'ready'">Tap as the ball arrives. Hold early to aim, then release to shoot.</p>
       </div>
       <div class="controls">

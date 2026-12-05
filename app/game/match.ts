@@ -241,7 +241,7 @@ export function createMatch(setup: MatchSetup = {}) {
     if (wave.damage(enemy, closing / 12)) {
       ball.vx *= 0.95
       ball.vz *= 0.95
-      status = 'Swarmer crushed'
+      status = enemy.role + ' crushed'
       return
     }
     ball.swarmerContacts.add(enemy.id)

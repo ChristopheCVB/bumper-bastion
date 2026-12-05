@@ -1,7 +1,7 @@
 export const marchSpeed = 0.6
 export const swarmerRadius = 0.31
 export type Arrival = { x: number, z: number, arrives?: number, role?: 'Shieldbearer' | 'Swarmer' }
-export type Swarmer = { id: number, x: number, z: number, armored: boolean, hp: number, vx: number, vz: number }
+export type Swarmer = { id: number, x: number, z: number, role: 'Shieldbearer' | 'Swarmer', armored: boolean, hp: number, vx: number, vz: number }
 
 const openingRoutes = [
   { x: 0, z: -3.3 }, { x: 0, z: -4.1 }, { x: 0, z: -4.9 },
@@ -21,8 +21,8 @@ export function createWave(arrivals: Arrival[] = formation, onDefeat?: (enemy: S
   let time = 0
   let defeated = 0
 
-  function newEnemy({ x, z, role }: Arrival): Swarmer {
-    return { id: nextId++, x, z, armored: role === 'Shieldbearer', hp: 1, vx: 0, vz: 0 }
+  function newEnemy({ x, z, role = 'Swarmer' }: Arrival): Swarmer {
+    return { id: nextId++, x, z, role, armored: role === 'Shieldbearer', hp: 1, vx: 0, vz: 0 }
   }
 
   function reinforce(group: Arrival[]) {
