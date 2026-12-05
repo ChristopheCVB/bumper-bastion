@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const variants = ['3', '6', '9'] as const
+const variants = ['3', '6', '9', '12', '15'] as const
 
 const route = useRoute()
 const variant = computed(() => variants.find(v => v === route.query.variant) ?? '3')
