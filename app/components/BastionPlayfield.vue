@@ -107,6 +107,10 @@ onBeforeUnmount(() => faceplates.value.forEach(texture => texture.dispose()))
         <TresMeshStandardMaterial color="#ffca8c" :metalness="0.45" :roughness="0.32" />
       </TresMesh>
     </TresGroup>
+    <TresMesh v-if="game.armed" :position="[0, 0.08, 0]" :rotation="[-Math.PI / 2, 0, 0]">
+      <TresRingGeometry :args="[bumper.radius + 0.17, bumper.radius + 0.28, 40]" />
+      <TresMeshBasicMaterial color="#83ffe0" />
+    </TresMesh>
     <TresMesh v-if="faceplates.length" :position="[0, 0.56, bumper.radius * 0.72]" :rotation="[-0.96, 0, 0]">
       <TresPlaneGeometry :args="[bumper.radius * 1.9, bumper.radius * 0.69]" />
       <TresMeshBasicMaterial :map="faceplates[Math.min(9, bumper.impacts)]" />
@@ -155,7 +159,9 @@ onBeforeUnmount(() => faceplates.value.forEach(texture => texture.dispose()))
       :position="[pip * 0.43, 0.42, 0]" :rotation="[0, Math.PI / 4, 0]"
     >
       <TresBoxGeometry :args="[0.23, 0.06, 0.23]" />
-      <TresMeshBasicMaterial :color="pip <= game.meter ? '#ffd249' : '#392d19'" />
+      <TresMeshBasicMaterial
+        :color="game.armed ? (Math.floor(frame / 10) % 2 ? '#faffc4' : '#50edc3') : pip <= game.meter ? '#ffd249' : '#392d19'"
+      />
     </TresMesh>
   </TresGroup>
   <TresGroup v-for="flipper in game.flippers" :key="flipper.side" :position="[flipper.x, 0.20, flipper.z]" :rotation="[0, -flipper.side * flipper.angle, 0]">

@@ -1,7 +1,8 @@
 import { createCannons, makeBumper, type Bumper } from './cannons'
-import { createScrap } from './scrap'
+import { createScrap, meterCapacity } from './scrap'
 import { createWave, marchSpeed, swarmerRadius, type Arrival, type Swarmer } from './wave'
 
+export const multiballDuration = 10
 export const stepSeconds = 1 / 240
 export const table = { halfWidth: 3.65, top: -7.7, bottom: 7.45 }
 // Banks slope at 45 degrees from the side walls into the center Drain.
@@ -99,6 +100,21 @@ export function createMatch(setup: { balls?: Trajectory[], swarmers?: Arrival[],
   let phase: 'ready' | 'live' | 'relaunch' | 'clear' | 'lost' = balls.length ? 'live' : 'ready'
   let status = 'Press A or D to launch'
 
+  let multiballTicks = 0
+
+  function armed() {
+    return phase === 'live' && balls.length === 1 && multiballTicks === 0 && scrap.meter === meterCapacity
+  }
+
+  function startMultiball(ball: Ball) {
+    scrap.spend()
+    multiballTicks = multiballDuration / stepSeconds
+    for (const side of [-1, 1]) {
+      const x = Math.max(-3.1, Math.min(3.1, ball.x + side * 0.69))
+      balls.push(newBall({ x, z: ball.z + 0.54, vx: side * 5.8, vz: 8.5 }))
+    }
+  }
+
   function feed(side: Side) {
     balls.push(newBall({ x: side * 1.87, z: -0.15, vx: 0, vz: 5.4 }))
     relaunchSide = side === -1 ? 1 : -1
@@ -140,6 +156,7 @@ export function createMatch(setup: { balls?: Trajectory[], swarmers?: Arrival[],
     ball.vz -= (2 * normalSpeed - 1.2) * nz
     if (ball.bumperContacts.has(bumper)) return
     ball.bumperContacts.add(bumper)
+    if (armed()) startMultiball(ball)
     setup.onBounce?.(330 * 2 ** (Math.min(ball.bounces, 8) / 5))
     ball.bounces++
     const previousTier = bumper.tier
@@ -209,6 +226,7 @@ export function createMatch(setup: { balls?: Trajectory[], swarmers?: Arrival[],
       return
     }
     if (phase !== 'live') return
+    const timerRunning = multiballTicks > 0
     wave.advance(stepSeconds)
     for (const ball of balls) {
       if (ball.cradle) {
@@ -227,6 +245,8 @@ export function createMatch(setup: { balls?: Trajectory[], swarmers?: Arrival[],
     }
     scrap.collect(balls, stepSeconds)
     const emptyTable = balls.length === 0
+    if (timerRunning) multiballTicks--
+    if (emptyTable) multiballTicks = 0
     gateHp = Math.max(0, gateHp - wave.reachGate() - Number(emptyTable))
     if (gateHp === 0) {
       phase = 'lost'
@@ -259,6 +279,8 @@ export function createMatch(setup: { balls?: Trajectory[], swarmers?: Arrival[],
   return {
     slugs: cannons.slugs, wave, balls, flippers, bumpers, flip, advance, aimDots,
     shards: scrap.shards,
+    get armed() { return armed() },
+    get multiballSeconds() { return multiballTicks * stepSeconds },
     get meter() { return scrap.meter },
     get relaunchSeconds() { return relaunchTicks * stepSeconds },
     get relaunchSide() { return relaunchSide },

@@ -34,7 +34,7 @@ it('five Scrap Shards fill the Multiball meter and the sixth stays available', (
       { x: 2, z: -6 },
     ],
   })
-  for (let i = 0; i < 160; i++) match.advance()
+  for (let i = 0; i < 160 && match.meter < 5; i++) match.advance()
   expect(match.wave.defeated).toBe(6)
   expect(match.meter).toBe(5)
   expect(match.shards).toHaveLength(1)

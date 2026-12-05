@@ -7,6 +7,7 @@ const formation: Arrival[] = [
   { x: 0, z: -3.3 }, { x: 0, z: -4.1 }, { x: 0, z: -4.9 },
   { x: -1.28, z: -6.72, arrives: 4.1 }, { x: -1.25, z: -5.5, arrives: 4.1 }, { x: 1.23, z: -6.1, arrives: 4.1 },
   { x: 1.28, z: -6.7, arrives: 8 }, { x: 1.25, z: -5.5, arrives: 8 }, { x: -1.23, z: -6.1, arrives: 8 },
+  { x: 0, z: -6.9, arrives: 12 }, { x: -1.25, z: -6.6, arrives: 16 }, { x: 1.25, z: -6.6, arrives: 20 },
 ]
 
 export function createWave(arrivals: Arrival[] = formation, onDefeat?: (enemy: Swarmer) => void) {

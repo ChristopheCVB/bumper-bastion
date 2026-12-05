@@ -1,5 +1,5 @@
-export function playChime(context: AudioContext, frequency: number) {
-  const now = context.currentTime
+export function playChime(context: AudioContext, frequency: number, delay = 0) {
+  const now = context.currentTime + delay
   const tone = context.createOscillator()
   tone.type = 'triangle'
   tone.frequency.value = frequency

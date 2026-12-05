@@ -37,5 +37,7 @@ export function createScrap() {
     }
   }
 
-  return { shards, drop, collect, get meter() { return meter } }
+  function spend() { meter = 0 }
+
+  return { shards, drop, collect, spend, get meter() { return meter } }
 }

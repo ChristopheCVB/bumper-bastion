@@ -2,7 +2,7 @@
 import { PerspectiveCamera } from 'three'
 import { playChime } from '~/game/chime'
 import { createTableAudio } from '~/game/audio'
-import { createMatch, stepSeconds, type Side } from '~/game/match'
+import { createMatch, multiballDuration, stepSeconds, type Side } from '~/game/match'
 import { meterCapacity } from '~/game/scrap'
 
 useSeoMeta({ title: 'Bumper Bastion' })
@@ -58,11 +58,20 @@ onMounted(() => {
     accumulator += Math.min((now - previous) / 1000, 0.1)
     previous = now
     while (accumulator >= stepSeconds) {
+      const wasArmed = game.value.armed
       const wasRelaunching = game.value.phase === 'relaunch'
       game.value.advance()
+      if (!wasArmed && game.value.armed) {
+        audio.withContext((context) => {
+          playChime(context, 660)
+          playChime(context, 990, 0.12)
+        })
+      }
       if (wasRelaunching && game.value.phase === 'live') audio.relaunch()
       accumulator -= stepSeconds
     }
+    const elapsed = multiballDuration - game.value.multiballSeconds
+    camera.position.x = Math.sin(elapsed * 85) * Math.max(0, 1 - elapsed / 0.3) * 0.1
     frame.value++
     triggerRef(game)
     animation = requestAnimationFrame(tick)
@@ -95,6 +104,11 @@ onBeforeUnmount(() => {
       </dl>
       <div class="table-readout">
         <output v-if="game.phase === 'relaunch'">Relaunch · {{ game.relaunchSide === -1 ? 'Left' : 'Right' }} · {{ Math.ceil(game.relaunchSeconds) }}s</output>
+        <output v-else-if="game.phase === 'live' && game.armed">Multiball ready · Hit any Bumper</output>
+        <output v-else-if="game.phase === 'live' && game.multiballSeconds > 0">
+          Multiball · {{ Math.ceil(game.multiballSeconds) }}s · {{ game.balls.length }} {{ game.balls.length === 1 ? 'ball' : 'balls' }}
+        </output>
+        <output v-else-if="game.phase === 'live' && game.balls.length > 1">Timer ended · {{ game.balls.length }} balls in play</output>
         <output v-else>{{ game.status }}</output>
         <p v-if="game.phase === 'relaunch'">Press either flipper to choose the launch side.</p>
         <p v-else-if="game.phase !== 'clear' && game.phase !== 'lost'">Tap as the ball arrives. Hold early to aim, then release to shoot.</p>
