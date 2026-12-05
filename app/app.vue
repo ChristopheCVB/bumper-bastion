@@ -2,15 +2,19 @@
 import { PerspectiveCamera } from 'three'
 import { playChime } from '~/game/chime'
 import { createTableAudio } from '~/game/audio'
-import { createMatch, gateMaxHp, multiballDuration, stepSeconds, type Side } from '~/game/match'
-import { meterCapacity } from '~/game/scrap'
+import { createMatch, gateMaxHp, multiballDuration, stepSeconds, type MatchSetup, type Side } from '~/game/match'
+import { bossMaxHp } from '~/game/siege-boss'
 
 useSeoMeta({ title: 'Bumper Bastion' })
 const sides = [-1, 1] as const
+const props = defineProps<{ matchSetup?: MatchSetup }>()
 const audio = createTableAudio()
 const game = shallowRef(createMatch({
+  ...props.matchSetup,
   onBounce: frequency => audio.withContext(context => playChime(context, frequency)),
 }))
+const threatened = computed(() => [...new Set(game.value.wave.active.flatMap(enemy => enemy.target ?? []))])
+const jammed = computed(() => game.value.bumpers.filter(bumper => bumper.jammed).map(bumper => bumper.name))
 const frame = ref(0)
 const camera = new PerspectiveCamera(38, 16 / 9, 0.1, 100)
 camera.position.set(0, 22, 14.5)
@@ -95,14 +99,23 @@ onBeforeUnmount(() => {
 <template>
   <main>
     <section class="table-frame" aria-label="Aligned pinball table">
-      <TresCanvas :camera="camera" clear-color="#111b19" :dpr="[1, 1.5]">
-        <BastionPlayfield :game="game" :frame="frame" />
-      </TresCanvas>
+      <div class="playfield">
+        <TresCanvas :camera="camera" clear-color="#111b19" :dpr="[1, 1.5]">
+          <BastionPlayfield :game="game" :frame="frame" />
+        </TresCanvas>
+      </div>
       <header class="table-title"><h1>Bumper Bastion</h1></header>
       <dl class="wave-readout">
         <div aria-label="Bastion Gate HP"><dt>Gate HP</dt><dd>{{ game.gateHp }} / {{ gateMaxHp }}</dd></div>
-        <div aria-label="Wave progress"><dt>Wave progress</dt><dd>{{ game.wave.resolved }} / {{ game.wave.total }}</dd></div>
-        <div aria-label="Multiball meter"><dt>Multiball meter</dt><dd>{{ game.meter }} / {{ meterCapacity }}</dd></div>
+        <template v-if="game.boss">
+          <div aria-label="Siege Boss HP"><dt>Wave {{ game.waveNumber }} · Siege Boss HP</dt><dd>{{ game.boss.hp }} / {{ bossMaxHp }}</dd></div>
+          <div v-if="game.boss.hp" aria-label="Approach to Gate"><dt>Approach to Gate</dt><dd>{{ Math.floor(game.boss.approach * 100) }}%</dd></div>
+          <div aria-label="Escorts on table"><dt>Escorts on table</dt><dd>{{ game.wave.active.length }}</dd></div>
+        </template>
+        <div v-else aria-label="Wave progress"><dt>Wave {{ game.waveNumber }} · Enemies resolved</dt><dd>{{ game.wave.resolved }} / {{ game.wave.total }}</dd></div>
+        <div aria-label="Multiball meter"><dt>Multiball meter</dt><dd>{{ game.meter }} / {{ game.capacity }}</dd></div>
+        <div v-if="threatened.length" aria-label="Web incoming"><dt>Web incoming</dt><dd>{{ threatened.join(' · ') }}</dd></div>
+        <div v-if="jammed.length" aria-label="Jammed Cannon"><dt>Jammed Cannon</dt><dd>{{ jammed.join(' · ') }}</dd></div>
       </dl>
       <div class="table-readout">
         <output v-if="game.phase === 'relaunch'">Relaunch · {{ game.relaunchSide === -1 ? 'Left' : 'Right' }} · {{ Math.ceil(game.relaunchSeconds) }}s</output>
@@ -112,8 +125,10 @@ onBeforeUnmount(() => {
         </output>
         <output v-else-if="game.phase === 'live' && game.balls.length > 1">Timer ended · {{ game.balls.length }} balls in play</output>
         <output v-else>{{ game.status }}</output>
+        <p v-if="game.boss?.hp === 0 && game.wave.active.length && (game.phase === 'live' || game.phase === 'relaunch')">Siege Boss defeated. Clear the remaining escorts.</p>
         <p v-if="game.phase === 'relaunch'">Press either flipper to choose the launch side.</p>
-        <p v-else-if="game.phase !== 'clear' && game.phase !== 'lost'">Tap as the ball arrives. Hold early to aim, then release to shoot.</p>
+        <p v-else-if="game.phase === 'live' && game.wave.active.some(enemy => enemy.armored)">Bank behind the blue plate to break the Shieldbearer’s armor.</p>
+        <p v-else-if="game.phase === 'live' || game.phase === 'ready'">Tap as the ball arrives. Hold early to aim, then release to shoot.</p>
       </div>
       <div class="controls">
         <button

@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { CanvasTexture, SRGBColorSpace } from 'three'
-import { bumperCharge, bumperTier, fullUpgradeImpacts, impactsPerTier } from '~/game/cannons'
+import { bumperCharge, fullUpgradeImpacts } from '~/game/cannons'
 import { ballRadius, bankStartZ, batLength, batRadius, gateMaxHp, multiballDuration, table, type Match } from '~/game/match'
-import { meterCapacity } from '~/game/scrap'
+import { bossRadius } from '~/game/siege-boss'
 import { swarmerRadius } from '~/game/wave'
 
 const props = defineProps<{ game: Match, frame: number }>()
@@ -12,6 +12,10 @@ const aimDots = computed(() => {
   return props.game.aimDots()
 })
 const bankLength = Math.SQRT2 * (table.bottom - bankStartZ)
+const pipSpacing = computed(() => {
+  void props.frame
+  return Math.min(0.4, 8.8 / Math.max(1, props.game.wave.total))
+})
 const faceplates = shallowRef<CanvasTexture[]>([])
 onMounted(() => {
   faceplates.value = Array.from({ length: fullUpgradeImpacts + 1 }, (_, impacts) => {
@@ -23,10 +27,11 @@ onMounted(() => {
     paint.fillRect(0, 0, canvas.width, canvas.height)
     paint.fillStyle = '#ffdfab'
     paint.font = 'bold 65px sans-serif'
-    paint.fillText('T' + bumperTier(impacts), 5, 65)
-    for (let pip = 0; pip < impactsPerTier; pip++) {
-      paint.fillStyle = pip < bumperCharge(impacts) ? '#ffed90' : '#655746'
-      paint.fillRect(104 + pip * 38, 17, 26, 46)
+    const { tier, capacity, filled } = bumperCharge(impacts)
+    paint.fillText('T' + tier, 5, 65)
+    for (let pip = 0; pip < capacity; pip++) {
+      paint.fillStyle = pip < filled ? '#ffed90' : '#655746'
+      paint.fillRect(104 + pip * 114 / capacity, 17, 78 / capacity, 46)
     }
     const texture = new CanvasTexture(canvas)
     texture.colorSpace = SRGBColorSpace
@@ -72,12 +77,12 @@ onBeforeUnmount(() => faceplates.value.forEach(texture => texture.dispose()))
       <TresMeshBasicMaterial :color="side === -1 ? '#6fe9d4' : '#f6b575'" />
     </TresMesh>
   </TresGroup>
-  <TresMesh :position="[3.78, 0.48, 1.4 - (game.wave.total + 1) * 0.2]">
-    <TresBoxGeometry :args="[0.34, 0.06, game.wave.total * 0.4 + 0.10]" />
+  <TresMesh :position="[3.78, 0.48, 1.4 - (game.wave.total + 1) * pipSpacing / 2]">
+    <TresBoxGeometry :args="[0.34, 0.06, game.wave.total * pipSpacing + 0.10]" />
     <TresMeshBasicMaterial color="#182522" />
   </TresMesh>
-  <TresMesh v-for="pip in game.wave.total" :key="'wave' + pip" :position="[3.78, 0.53, 1.4 - pip * 0.4]">
-    <TresBoxGeometry :args="[0.26, 0.035, 0.27]" />
+  <TresMesh v-for="pip in game.wave.total" :key="'wave' + pip" :position="[3.78, 0.53, 1.4 - pip * pipSpacing]">
+    <TresBoxGeometry :args="[0.26, 0.035, pipSpacing * 0.68]" />
     <TresMeshBasicMaterial :color="pip <= game.wave.resolved ? '#82ffda' : '#50615a'" />
   </TresMesh>
   <TresMesh :position="[0, 0.14, -7.76]">
@@ -109,6 +114,20 @@ onBeforeUnmount(() => faceplates.value.forEach(texture => texture.dispose()))
       <TresMesh :position="[0, 0, 0.37]">
         <TresBoxGeometry :args="[0.19, 0.17, 0.69]" />
         <TresMeshStandardMaterial color="#ffca8c" :metalness="0.45" :roughness="0.32" />
+      </TresMesh>
+    </TresGroup>
+    <TresGroup v-if="bumper.jammed || game.wave.active.some(enemy => enemy.target === bumper.name)">
+      <TresMesh :position="[0, 0.22, 0]" :rotation="[-Math.PI / 2, 0, 0]">
+        <TresRingGeometry :args="[bumper.radius + 0.24, bumper.radius + 0.37, 32]" />
+        <TresMeshBasicMaterial :color="bumper.jammed ? '#e99eff' : '#be80ed'" />
+      </TresMesh>
+      <TresMesh v-if="bumper.jammed" :position="[0, 0.84, 0]" :rotation="[-Math.PI / 2, 0, 0]">
+        <TresRingGeometry :args="[bumper.radius * 0.51, bumper.radius * 0.61, 6]" />
+        <TresMeshBasicMaterial color="#f0acff" />
+      </TresMesh>
+      <TresMesh v-for="angle in (bumper.jammed ? [0, 1.05, 2.1] : [])" :key="angle" :position="[0, 0.83, 0]" :rotation="[0, angle, 0]">
+        <TresBoxGeometry :args="[bumper.radius * 2.2, 0.05, 0.07]" />
+        <TresMeshBasicMaterial color="#f0acff" />
       </TresMesh>
     </TresGroup>
     <TresMesh v-if="game.armed" :position="[0, 0.08, 0]" :rotation="[-Math.PI / 2, 0, 0]">
@@ -159,12 +178,12 @@ onBeforeUnmount(() => faceplates.value.forEach(texture => texture.dispose()))
       <TresMeshBasicMaterial :color="pip <= game.gateHp ? '#f5d485' : '#382c26'" />
     </TresMesh>
     <TresMesh
-      v-for="pip in meterCapacity" :key="'scrap' + pip"
-      :position="[pip * 0.43, 0.42, 0]" :rotation="[0, Math.PI / 4, 0]"
+      v-for="pip in game.capacity" :key="'scrap' + pip"
+      :position="[pip * 2.15 / game.capacity, 0.42, 0]" :rotation="[0, Math.PI / 4, 0]"
     >
-      <TresBoxGeometry :args="[0.23, 0.06, 0.23]" />
+      <TresBoxGeometry :args="[1.15 / game.capacity, 0.06, 1.15 / game.capacity]" />
       <TresMeshBasicMaterial
-        :color="game.armed ? (Math.floor(frame / 10) % 2 ? '#faffc4' : '#50edc3') : pip <= game.meter ? '#ffd249' : '#392d19'"
+        :color="game.armed ? (Math.floor(game.wave.elapsedSeconds * 6) % 2 ? '#faffc4' : '#50edc3') : pip <= game.meter ? '#ffd249' : '#392d19'"
       />
     </TresMesh>
     <TresMesh :position="[0, 0.41, 0.27]">
@@ -194,10 +213,41 @@ onBeforeUnmount(() => faceplates.value.forEach(texture => texture.dispose()))
     <TresMeshBasicMaterial color="#fff8d5" />
   </TresMesh>
 
-  <TresGroup v-for="enemy in game.wave.active" :key="'swarmer' + enemy.id" :position="[enemy.x, 0.2, enemy.z]">
-    <TresMesh :scale="[0.84, 0.65, 1.05]">
+  <TresGroup v-if="game.boss && game.boss.hp > 0" :position="[game.boss.x, 0, game.boss.z]">
+    <TresMesh :position="[0, 0.21, 0]">
+      <TresCylinderGeometry :args="[bossRadius, bossRadius, 0.36, 16]" />
+      <TresMeshStandardMaterial color="#423533" :metalness="0.55" :roughness="0.38" />
+    </TresMesh>
+    <TresMesh :position="[0, 0.46, 0]">
+      <TresCylinderGeometry :args="[0.64, bossRadius, 0.29, 8]" />
+      <TresMeshStandardMaterial color="#a65436" emissive="#ffc37d" :emissive-intensity="game.boss.flash" />
+    </TresMesh>
+    <TresMesh v-for="i in 8" :key="i" :position="[0.6 * Math.sin(i * Math.PI / 4), 0.66, 0.6 * Math.cos(i * Math.PI / 4)]" :rotation="[0, i * Math.PI / 4, 0]">
+      <TresBoxGeometry :args="[0.24, 0.28, 0.18]" />
+      <TresMeshStandardMaterial color="#e2bc8e" :metalness="0.35" />
+    </TresMesh>
+    <TresMesh :position="[0, 0.72, 0]">
+      <TresOctahedronGeometry :args="[0.38]" />
+      <TresMeshStandardMaterial color="#ff8567" emissive="#e34827" :emissive-intensity="0.55 + game.boss.flash" />
+    </TresMesh>
+    <TresMesh :position="[0, 0.09, 0]" :rotation="[-Math.PI / 2, 0, 0]">
+      <TresRingGeometry :args="[bossRadius + 0.035, bossRadius + 0.085, 32]" />
+      <TresMeshBasicMaterial :color="game.boss.flash > 0 ? '#fff1aa' : '#dc815e'" />
+    </TresMesh>
+  </TresGroup>
+
+  <TresGroup v-for="enemy in game.wave.active" :key="'enemy' + enemy.id" :position="[enemy.x, 0.2, enemy.z]">
+    <TresMesh v-if="enemy.role === 'Web-Sapper'" :position="[0, 0.11, 0]">
+      <TresOctahedronGeometry :args="[0.4]" />
+      <TresMeshStandardMaterial color="#d079f8" emissive="#9824bc" :emissive-intensity="0.5" />
+    </TresMesh>
+    <TresMesh v-else :scale="[0.84, 0.65, 1.05]">
       <TresIcosahedronGeometry :args="[swarmerRadius, 0]" />
-      <TresMeshStandardMaterial :color="enemy.hp < 1 ? '#ffa078' : '#c54946'" :roughness="0.5" />
+      <TresMeshStandardMaterial :color="enemy.role === 'Shieldbearer' ? '#566d89' : enemy.hp < 1 ? '#ffa078' : '#c54946'" :roughness="0.5" />
+    </TresMesh>
+    <TresMesh v-if="enemy.armored" :position="[0, 0.13, 0.23]">
+      <TresBoxGeometry :args="[0.82, 0.52, 0.14]" />
+      <TresMeshStandardMaterial color="#319ee8" emissive="#1266bb" :emissive-intensity="0.55" />
     </TresMesh>
     <TresMesh v-for="side in [-1, 1]" :key="side" :position="[side * 0.21, -0.035, 0.05]" :rotation="[0, side * 0.35, 0]">
       <TresBoxGeometry :args="[0.085, 0.10, 0.32]" />
@@ -217,7 +267,7 @@ onBeforeUnmount(() => faceplates.value.forEach(texture => texture.dispose()))
     <TresMeshBasicMaterial color="#fff4b1" />
   </TresMesh>
   <TresGroup v-for="shard in game.shards" :key="'shard' + shard.id" :position="[shard.x, 0.25, shard.z]">
-    <TresMesh :rotation="[0, frame * 0.025 + shard.id, Math.PI / 7]">
+    <TresMesh :rotation="[0, game.wave.elapsedSeconds * 1.5 + shard.id, Math.PI / 7]">
       <TresOctahedronGeometry :args="[0.26]" />
       <TresMeshStandardMaterial color="#ffca30" emissive="#ff9d12" :emissive-intensity="0.55" :metalness="0.32" :roughness="0.3" />
     </TresMesh>
