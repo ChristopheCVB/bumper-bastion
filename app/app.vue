@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { encounters, type Encounter } from '~/game/siege-boss-prototype'
 
-const variants: Encounter[] = ['solo', 'light', 'heavy']
+const variants: Encounter[] = ['light', 'heavy']
 const route = useRoute()
-const variant = computed(() => variants.find(v => v === route.query.variant) ?? 'solo')
-const label = computed(() => encounters[variant.value])
+const variant = computed(() => variants.find(v => v === route.query.variant) ?? 'light')
+const label = computed(() => encounters[variant.value].label)
 const dev = import.meta.dev
 const attempt = ref(0)
 const reports = reactive<Record<string, string>>({})

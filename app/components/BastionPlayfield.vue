@@ -12,7 +12,10 @@ const aimDots = computed(() => {
   return props.game.aimDots()
 })
 const bankLength = Math.SQRT2 * (table.bottom - bankStartZ)
-const pipSpacing = Math.min(0.4, 8.8 / props.game.wave.total)
+const pipSpacing = computed(() => {
+  void props.frame
+  return Math.min(0.4, 8.8 / Math.max(1, props.game.wave.total))
+})
 const thresholds = props.game.thresholds
 const maxHits = thresholds[2]
 const faceplates = shallowRef<CanvasTexture[]>([])

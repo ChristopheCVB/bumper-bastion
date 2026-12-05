@@ -2,22 +2,18 @@ import type { Arrival } from './wave'
 import type { Ball } from './match'
 
 export const encounters = {
-  solo: 'Boss alone',
-  light: 'Two escort trios',
-  heavy: 'Four escort trios',
+  light: { label: 'Escort trio every 8 seconds', interval: 8 },
+  heavy: { label: 'Escort trio every 4 seconds', interval: 4 },
 } as const
 export type Encounter = keyof typeof encounters
 
-export function escortRoster(variant: Encounter): Arrival[] {
-  const beats = { solo: [], light: [4, 12], heavy: [4, 8, 12, 16] }[variant]
-  return beats.flatMap(arrives => [
-    { x: -1.35, z: -5.7, arrives },
-    { x: 0.1, z: -4.7, arrives },
-    { x: 1.35, z: -5.7, arrives },
-  ])
-}
+export const escortTrio: Arrival[] = [
+  { x: -1.35, z: -5.7 },
+  { x: 0.1, z: -4.7 },
+  { x: 1.35, z: -5.7 },
+]
 
-export const bossMaxHp = 9
+export const bossMaxHp = 16
 export const bossRadius = 0.84
 const startZ = -2.95
 const finishZ = 6.9 - bossRadius

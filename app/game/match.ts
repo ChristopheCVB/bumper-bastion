@@ -1,4 +1,4 @@
-import { createSiegeBoss } from './siege-boss-prototype'
+import { createSiegeBoss, encounters, escortTrio, type Encounter } from './siege-boss-prototype'
 import { createCannons, fixedThresholds, makeBumper, type TierThresholds, type Bumper } from './cannons'
 import { createScrap, meterCapacity } from './scrap'
 import { createWave, marchSpeed, swarmerRadius, type Arrival, type Enemy } from './wave'
@@ -79,11 +79,13 @@ function moveBall(ball: Trajectory) {
   }
 }
 
-export function createMatch(setup: { siegeBoss?: boolean, balls?: Trajectory[], swarmers?: Arrival[], capacity?: number, thresholds?: TierThresholds, hitsPerTier?: number, onEncounter?: (event: string) => void, armedSides?: boolean, onUpgrade?: (bumper: Bumper) => void, onBounce?: (frequency: number) => void } = {}) {
+export function createMatch(setup: { siegeBoss?: Encounter, balls?: Trajectory[], swarmers?: Arrival[], capacity?: number, thresholds?: TierThresholds, hitsPerTier?: number, onEncounter?: (event: string) => void, armedSides?: boolean, onUpgrade?: (bumper: Bumper) => void, onBounce?: (frequency: number) => void } = {}) {
   const capacity = setup.capacity ?? meterCapacity
   const scrap = createScrap(capacity)
-  const wave = createWave(setup.swarmers, scrap.drop)
+  const wave = createWave(setup.siegeBoss ? [] : setup.swarmers, scrap.drop)
   const boss = setup.siegeBoss ? createSiegeBoss() : undefined
+  const escortTicks = setup.siegeBoss ? Math.round(encounters[setup.siegeBoss].interval / stepSeconds) : 0
+  let ticksToTrio = 0
   const cannons = createCannons(wave, stepSeconds)
   let nextId = 0
   function newBall(trajectory: Trajectory): Ball {
@@ -260,7 +262,14 @@ export function createMatch(setup: { siegeBoss?: boolean, balls?: Trajectory[], 
     }
     if (phase !== 'live') return
     const timerRunning = multiballTicks > 0
-    boss?.advance(stepSeconds)
+    if (boss && boss.hp > 0) {
+      if (ticksToTrio === 0) {
+        wave.reinforce(escortTrio)
+        ticksToTrio = escortTicks
+      }
+      ticksToTrio--
+      boss.advance(stepSeconds)
+    }
     wave.advance(stepSeconds)
     for (const enemy of wave.active) {
       if (!enemy.target) continue
@@ -302,9 +311,9 @@ export function createMatch(setup: { siegeBoss?: boolean, balls?: Trajectory[], 
     if (gateHp === 0) {
       phase = 'lost'
       status = bossAtGate ? 'Siege Boss breached the Gate' : 'Bastion Gate breached'
-    } else if (boss ? boss.hp === 0 : wave.resolved === wave.total) {
+    } else if ((!boss || boss.hp === 0) && wave.resolved === wave.total) {
       phase = 'clear'
-      status = boss ? 'Victory · Siege Boss defeated' : 'Wave cleared'
+      status = boss ? 'Victory · Siege Boss and escorts cleared' : 'Wave cleared'
     } else if (emptyTable) {
       phase = 'relaunch'
       status = 'Relaunch'

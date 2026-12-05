@@ -3,7 +3,7 @@ import { PerspectiveCamera } from 'three'
 import { playChime } from '~/game/chime'
 import { createTableAudio } from '~/game/audio'
 import { createMatch, gateMaxHp, multiballDuration, stepSeconds, type Side } from '~/game/match'
-import { bossMaxHp, escortRoster, type Encounter } from '~/game/siege-boss-prototype'
+import { bossMaxHp, type Encounter } from '~/game/siege-boss-prototype'
 
 const props = defineProps<{ encounter: Encounter }>()
 const emit = defineEmits<{ report: [summary: string] }>()
@@ -18,7 +18,7 @@ useSeoMeta({ title: 'Bumper Bastion' })
 const sides = [-1, 1] as const
 const audio = createTableAudio()
 const game = shallowRef(createMatch({
-  siegeBoss: true, swarmers: escortRoster(props.encounter), capacity: 16, thresholds: [9, 18, 36], armedSides: true,
+  siegeBoss: props.encounter, capacity: 16, thresholds: [9, 18, 36], armedSides: true,
   onEncounter: logMoment,
   onUpgrade: bumper => logMoment(bumper.name + ' T' + bumper.tier),
   onBounce: frequency => audio.withContext(context => playChime(context, frequency)),
@@ -113,18 +113,19 @@ onBeforeUnmount(() => {
       <TresCanvas :camera="camera" clear-color="#111b19" :dpr="[1, 1.5]">
         <BastionPlayfield :game="game" :frame="frame" />
       </TresCanvas>
-      <header class="table-title"><h1>Siege Boss</h1><p class="boss-brief">Wave 6 · Hit the boss with the ball before it reaches the Bastion Gate.</p></header>
+      <header class="table-title"><h1>Siege Boss</h1><p class="boss-brief">Wave 6 · Defeat the boss to stop the escort trios, then clear the table.</p></header>
       <dl class="wave-readout">
         <div aria-label="Bastion Gate HP"><dt>Gate HP</dt><dd>{{ game.gateHp }} / {{ gateMaxHp }}</dd></div>
         <div v-if="game.boss"><dt>Siege Boss HP</dt><dd>{{ game.boss.hp }} / {{ bossMaxHp }}</dd>
           <meter aria-label="Boss health" :value="game.boss.hp" :max="bossMaxHp" />
         </div>
-        <div v-if="game.boss"><dt>Approach to Gate</dt><dd>{{ Math.floor(game.boss.approach * 100) }}%</dd></div>
-        <div v-if="game.wave.total"><dt>Escorts resolved</dt><dd>{{ game.wave.resolved }} / {{ game.wave.total }}</dd></div>
+        <div v-if="game.boss && game.boss.hp > 0"><dt>Approach to Gate</dt><dd>{{ Math.floor(game.boss.approach * 100) }}%</dd></div>
+        <div><dt>Escorts on table</dt><dd>{{ game.wave.active.length }}</dd></div>
         <div v-if="events.length"><dt>Last contact</dt><dd class="cue">{{ events.at(-1) }}</dd></div>
       </dl>
       <div class="table-readout">
         <output v-if="game.phase === 'relaunch'">Relaunch · {{ game.relaunchSide === -1 ? 'Left' : 'Right' }} · {{ Math.ceil(game.relaunchSeconds) }}s</output>
+        <output v-else-if="game.phase === 'live' && game.boss?.hp === 0">Boss defeated · Clear the remaining escorts</output>
         <output v-else-if="game.phase === 'live' && game.armed">Multiball ready · Hit any Bumper</output>
         <output v-else-if="game.phase === 'live' && game.multiballSeconds > 0">
           Multiball · {{ Math.ceil(game.multiballSeconds) }}s · {{ game.balls.length }} {{ game.balls.length === 1 ? 'ball' : 'balls' }}
