@@ -77,8 +77,8 @@ jobs:
 
           address=$(docker port "$container_id" 3000/tcp)
           for attempt in {1..15}; do
-            if page=$(curl --fail --silent --max-time 2 --write-out '\n%{http_code}' "http://$address/") &&
-               [[ "$page" == *Carpark* && "$page" == *$'\n'2[0-9][0-9] ]]; then
+            if response_with_status=$(curl --fail --silent --max-time 2 --write-out '\n%{http_code}' "http://$address/") &&
+               [[ "$response_with_status" == *Carpark* && "$response_with_status" == *$'\n'2[0-9][0-9] ]]; then
               exit 0
             fi
             sleep 1
