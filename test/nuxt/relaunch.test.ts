@@ -53,7 +53,7 @@ it.each([-1, 1] as const)('the last countdown press selects side %i even after r
 it('a Swarmer reaching the Gate as several balls drain deals damage alongside the single Drain penalty', () => {
   const match = createMatch({
     balls: [draining, draining],
-    swarmers: [{ x: 2, z: 6.9 }, { x: 0, z: -6 }],
+    arrivals: [{ x: 2, z: 6.9 }, { x: 0, z: -6 }],
   })
   match.advance()
   expect(match.gateHp).toBe(4)
@@ -64,7 +64,7 @@ it('a Swarmer reaching the Gate as several balls drain deals damage alongside th
 it('the final Drain breaches the Gate after simultaneous Swarmer damage and cancels Relaunch', () => {
   const match = createMatch({
     balls: [draining],
-    swarmers: Array.from({ length: 5 }, () => ({ x: 2, z: 6.9 })),
+    arrivals: Array.from({ length: 5 }, () => ({ x: 2, z: 6.9 })),
   })
   match.advance()
   expect(match.gateHp).toBe(0)

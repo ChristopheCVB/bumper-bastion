@@ -3,7 +3,7 @@ import { createMatch } from '~/game/match'
 
 it('charges the Crown once on a glancing rebound and again only after separation', () => {
   const approach = { x: 0.1, z: -6.84, vx: 4, vz: 2 }
-  const match = createMatch({ balls: [approach], swarmers: [{ x: 2, z: 2 }] })
+  const match = createMatch({ balls: [approach], arrivals: [{ x: 2, z: 2 }] })
   const crown = match.bumpers.find(bumper => bumper.name === 'Crown')!
   match.advance()
   expect(crown.impacts).toBe(1)
@@ -27,7 +27,7 @@ it.each([
 ])('%i impacts leave the Crown at Tier %i and emit %i slugs', (impacts, tier, slugs) => {
   const match = createMatch({
     balls: Array.from({ length: impacts }, crownApproach),
-    swarmers: [{ x: 0, z: -1 }, { x: 2, z: 2 }],
+    arrivals: [{ x: 0, z: -1 }, { x: 2, z: 2 }],
   })
   match.advance()
   expect(match.bumpers.find(bumper => bumper.name === 'Crown')!.tier).toBe(tier)
@@ -43,7 +43,7 @@ it.each([
 it('a Tier 3 spread damages the nearby Swarmer and knocks it back', () => {
   const match = createMatch({
     balls: Array.from({ length: 35 }, crownApproach),
-    swarmers: [{ x: 2.8, z: 3, arrives: 0.05 }, { x: 0, z: -4, arrives: 0.05 }],
+    arrivals: [{ x: 2.8, z: 3, arrives: 0.05 }, { x: 0, z: -4, arrives: 0.05 }],
   })
   match.advance()
   for (const ball of match.balls) Object.assign(ball, { x: -1, z: 2, vx: 0, vz: 0 })
@@ -57,7 +57,7 @@ it('a Tier 3 spread damages the nearby Swarmer and knocks it back', () => {
 })
 
 it('a tier-up freezes the ball and enemy for exactly 25 ms', () => {
-  const match = createMatch({ balls: Array.from({ length: 9 }, crownApproach), swarmers: [{ x: 2, z: 2 }] })
+  const match = createMatch({ balls: Array.from({ length: 9 }, crownApproach), arrivals: [{ x: 2, z: 2 }] })
   match.advance()
   const ball = match.balls[0]!
   const enemy = match.wave.active[0]!
@@ -72,7 +72,7 @@ it('a tier-up freezes the ball and enemy for exactly 25 ms', () => {
 it('a coincident impact fires just once and postpones the next automatic volley for 2.4 seconds', () => {
   const match = createMatch({
     balls: Array.from({ length: 9 }, crownApproach),
-    swarmers: [{ x: 2, z: 2 }, { x: -1, z: -6, arrives: 3 }],
+    arrivals: [{ x: 2, z: 2 }, { x: -1, z: -6, arrives: 3 }],
   })
   const advance = (ticks: number) => {
     for (let i = 0; i < ticks; i++) match.advance()
@@ -100,7 +100,7 @@ it('a coincident impact fires just once and postpones the next automatic volley 
 it('consecutive Crown rebounds on the same shot ring at a rising pitch', () => {
   const tones: number[] = []
   const match = createMatch({
-    balls: [crownApproach()], swarmers: [{ x: 2, z: 2 }], onBounce: pitch => tones.push(pitch),
+    balls: [crownApproach()], arrivals: [{ x: 2, z: 2 }], onBounce: pitch => tones.push(pitch),
   })
   for (let i = 0; i < 80; i++) match.advance()
   expect(tones.length).toBeGreaterThanOrEqual(2)

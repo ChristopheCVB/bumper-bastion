@@ -1,5 +1,5 @@
 import type { Ball } from './match'
-import type { Arrival } from './wave'
+import { gateZ, type Arrival } from './wave'
 
 export const escortTrio: Arrival[] = [
   { x: -1.35, z: -5.7 },
@@ -12,7 +12,7 @@ export const bossMaxHp = 32
 export const bossRadius = 0.84
 const startZ = -2.95
 const marchSeconds = 46
-const vz = (6.9 - bossRadius - startZ) / marchSeconds
+const vz = (gateZ - bossRadius - startZ) / marchSeconds
 
 export function createSiegeBoss() {
   const contacts = new WeakSet<Ball>()

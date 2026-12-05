@@ -72,7 +72,7 @@ it.each([1, 5])('resolves %i escaped Swarmers and the last-ball Drain before cle
   expect(match.wave.active.map(enemy => enemy.z)).toEqual([-5])
 })
 
-it.each([[5, 4], [16, 12]])('carries the live table and clears a %i-capacity meter holding %i shards on resume', (capacity, banked) => {
+it.each([[4, 5], [12, 16]])('clears loose and in-flight Scrap Shards and resets Multiball meter charge from %i / %i on resume', (banked, capacity) => {
   const match = createMatch({
     capacity,
     balls: [{ x: 0, z: 4.5, vx: 0, vz: -28 }],
@@ -107,6 +107,8 @@ it.each([[5, 4], [16, 12]])('carries the live table and clears a %i-capacity met
   expect(match.meter).toBe(banked)
   expect(match.shards).toHaveLength(2)
   expect(match.shards.filter(shard => shard.ball)).toHaveLength(1)
+  const waveTime = match.wave.elapsedSeconds
+  expect(waveTime).toBeGreaterThan(1)
   const remaining = match.multiballSeconds
   expect(remaining).toBeGreaterThan(8)
   expect(remaining).toBeLessThan(10)
@@ -117,6 +119,7 @@ it.each([[5, 4], [16, 12]])('carries the live table and clears a %i-capacity met
   expect(crown.impacts).toBe(1)
 
   advance(match, 4800)
+  expect(match.wave.elapsedSeconds).toBe(waveTime)
   expect(match.multiballSeconds).toBe(remaining)
   expect(match.meter).toBe(banked)
   expect(match.shards).toHaveLength(2)

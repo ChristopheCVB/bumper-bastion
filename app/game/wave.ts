@@ -1,3 +1,4 @@
+export const gateZ = 6.9
 export const marchSpeed = 0.6
 export const swarmerRadius = 0.31
 type EnemyRole = 'Swarmer' | 'Web-Sapper' | 'Shieldbearer'
@@ -67,7 +68,7 @@ export function createWave(arrivals: Arrival[] = formation, onDefeat?: (enemy: E
   function reachGate() {
     let escaped = 0
     for (let i = active.length - 1; i >= 0; i--) {
-      if (active[i]!.z < 6.9) continue
+      if (active[i]!.z < gateZ) continue
       active.splice(i, 1)
       escaped++
     }
@@ -76,6 +77,7 @@ export function createWave(arrivals: Arrival[] = formation, onDefeat?: (enemy: E
 
   return {
     active, advance, damage, reachGate, start, reinforce,
+    get elapsedSeconds() { return time },
     get total() { return total },
     get defeated() { return defeated },
     get resolved() { return total - active.length - pending.length },

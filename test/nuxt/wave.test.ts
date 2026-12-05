@@ -4,7 +4,7 @@ import { createMatch } from '~/game/match'
 it('a square Kinetic hit defeats a Swarmer and keeps its heading with 5% speed loss', () => {
   const match = createMatch({
     balls: [{ x: -0.3, z: 0.4, vx: 12, vz: -16 }],
-    swarmers: [{ x: 0, z: 0 }, { x: 2, z: -6 }],
+    arrivals: [{ x: 0, z: 0 }, { x: 2, z: -6 }],
   })
   match.advance()
   expect(match.wave.defeated).toBe(1)
@@ -16,7 +16,7 @@ it('a square Kinetic hit defeats a Swarmer and keeps its heading with 5% speed l
 it('a fast skim knocks the surviving Swarmer aside and slightly deflects the ball', () => {
   const match = createMatch({
     balls: [{ x: 0.50, z: 0.24, vx: 0, vz: -20 }],
-    swarmers: [{ x: 0, z: 0 }],
+    arrivals: [{ x: 0, z: 0 }],
   })
   for (let i = 0; i < 10; i++) match.advance()
   expect(match.wave.active).toHaveLength(1)
@@ -37,10 +37,10 @@ it.each([-1, 1] as const)('a center shot from side %i crushes marching Swarmers 
   expect(match.wave.defeated).toBe(3)
 })
 
-it('resolves both defeated and escaped Swarmers and clears the wave with the Gate intact', () => {
+it.each(['arrivals', 'swarmers'] as const)('clears a custom %s roster when every Swarmer is defeated or escapes and the Gate survives', (roster) => {
   const match = createMatch({
     balls: [{ x: 0, z: 0.5, vx: 0, vz: -20 }],
-    swarmers: [{ x: 0, z: 0 }, { x: 1.2, z: 6.91, arrives: 0.1 }],
+    [roster]: [{ x: 0, z: 0 }, { x: 1.2, z: 6.91, arrives: 0.1 }],
   })
   match.advance()
   expect(match.phase).toBe('live')
@@ -69,7 +69,7 @@ it('a sixth Swarmer reaching the Gate breaches it immediately and stops the wave
 it('a slower square hit leaves the Swarmer alive while the ball passes through contact', () => {
   const match = createMatch({
     balls: [{ x: 0, z: 0.55, vx: 0, vz: -6 }],
-    swarmers: [{ x: 0, z: 0 }],
+    arrivals: [{ x: 0, z: 0 }],
   })
   for (let i = 0; i < 20; i++) match.advance()
   expect(match.wave.active).toHaveLength(1)

@@ -12,7 +12,7 @@ it('points out the bank route while the Shieldbearer has its blue plate', async 
   const page = await mountSuspended(App, {
     props: { matchSetup: {
       balls: [{ x: 0, z: -0.65, vx: 0, vz: 6 }],
-      swarmers: [{ x: 0, z: 0, role: 'Shieldbearer' }],
+      arrivals: [{ x: 0, z: 0, role: 'Shieldbearer' }],
     } },
     global: { stubs: { TresCanvas: true } },
   })

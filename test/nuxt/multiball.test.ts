@@ -9,7 +9,7 @@ function advance(match: Match, ticks: number) {
 function chargeMeter(arrivals: Arrival[] = [], pickups = 16) {
   const match = createMatch({
     balls: [{ x: 0, z: 4.5, vx: 0, vz: -28 }],
-    swarmers: [
+    arrivals: [
       ...Array.from({ length: pickups }, () => ({ x: 0, z: 4 })),
       ...arrivals,
       { x: 1.5, z: -6, arrives: 30 },

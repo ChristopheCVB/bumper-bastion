@@ -60,9 +60,11 @@ output { display: block; color: #f3cb8b; font-weight: 650; font-size: clamp(0.7r
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas: "title" "hud" "board" "apron" "controls";
+    grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+    height: 100dvh;
     aspect-ratio: auto;
-    padding-block: 1rem;
-    gap: 0.75rem;
+    padding-block: 0.75rem;
+    gap: 0.5rem;
   }
   .table-title, .wave-readout, .table-readout, .controls {
     position: static;
@@ -71,20 +73,27 @@ output { display: block; color: #f3cb8b; font-weight: 650; font-size: clamp(0.7r
   }
   .table-title { grid-area: title; }
   .table-title h1 { font-size: 1.8rem; }
-  .playfield { grid-area: board; min-height: 0; overflow: hidden; }
+  .playfield {
+    grid-area: board;
+    align-self: center;
+    height: 100%;
+    max-height: 170cqw;
+    aspect-ratio: auto;
+    overflow: hidden;
+  }
   .wave-readout {
     grid-area: hud;
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     grid-template-rows: repeat(2, 1fr);
-    min-height: 6.5rem;
+    min-height: 5.75rem;
     gap: 0.4rem;
     text-align: left;
   }
   .wave-readout div + div { margin-top: 0; }
-  .wave-readout dt { font-size: 0.625rem; }
-  .wave-readout dd { font-size: 0.95rem; }
-  .table-readout { grid-area: apron; min-height: 5.5rem; }
+  .wave-readout dt { font-size: 0.625rem; line-height: 1.3; }
+  .wave-readout dd { font-size: 0.95rem; line-height: 1.4; }
+  .table-readout { grid-area: apron; min-height: 4.75rem; }
   .table-readout output { font-size: 0.95rem; }
   .table-readout p { font-size: 0.8rem; }
   .controls { grid-area: controls; }

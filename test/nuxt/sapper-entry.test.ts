@@ -11,7 +11,7 @@ it('shows which Cannon is threatened, jammed, then restored while the wave conti
   const page = await mountSuspended(App, {
     props: { matchSetup: {
       balls: [{ x: -2.35, z: 2, vx: 0, vz: -12 }],
-      swarmers: [
+      arrivals: [
         { x: -2.35, z: -4.4, role: 'Web-Sapper', target: 'West' },
         { x: 2, z: 2 },
       ],

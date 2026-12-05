@@ -28,7 +28,7 @@ it('a web silences only its target Cannon until a fresh Bumper impact restores a
   const approach = (x: number) => ({ x, z: -2.22, vx: 0, vz: -12 })
   const match = createMatch({
     balls: [...Array.from({ length: 17 }, () => approach(-2.35)), ...Array.from({ length: 9 }, () => approach(2.35))],
-    swarmers: [
+    arrivals: [
       { x: -2.35, z: -4.31, arrives: 0.1, role: 'Web-Sapper', target: 'West' },
       { x: 0, z: 2, arrives: 0.1 },
     ],

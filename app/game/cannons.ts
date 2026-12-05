@@ -8,6 +8,14 @@ export function bumperTier(impacts: number) {
   return next === -1 ? tierThresholds.length : next
 }
 
+export function bumperCharge(impacts: number) {
+  const tier = bumperTier(impacts)
+  const interval = Math.min(tier, tierThresholds.length - 1)
+  const start = tierThresholds[interval - 1] ?? 0
+  const capacity = tierThresholds[interval]! - start
+  return { tier, capacity, filled: Math.min(capacity, impacts - start) }
+}
+
 export function makeBumper(name: string, x: number, z: number, radius: number) {
   return {
     name, x, z, radius, jammed: false, impacts: 0, yaw: 0, pulse: 0, nextShot: Infinity,

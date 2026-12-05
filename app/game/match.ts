@@ -84,6 +84,8 @@ export type MatchSetup = {
   siegeBoss?: boolean
   capacity?: number
   balls?: Trajectory[]
+  arrivals?: Arrival[]
+  /** @deprecated Use arrivals for a custom single-wave roster. */
   swarmers?: Arrival[]
   waves?: Arrival[][]
   onBounce?: (frequency: number) => void
@@ -92,9 +94,10 @@ export type MatchSetup = {
 export function createMatch(setup: MatchSetup = {}) {
   const capacity = setup.capacity ?? meterCapacity
   const scrap = createScrap(capacity)
-  const finalWave = setup.waves?.length ?? (setup.swarmers ? 1 : 6)
+  const arrivals = setup.arrivals ?? setup.swarmers
+  const finalWave = setup.waves?.length ?? (arrivals ? 1 : 6)
   let waveNumber = setup.siegeBoss ? 6 : 1
-  const wave = createWave(setup.siegeBoss ? [] : setup.waves?.[0] ?? setup.swarmers, scrap.drop)
+  const wave = createWave(setup.siegeBoss ? [] : setup.waves?.[0] ?? arrivals, scrap.drop)
   let boss: ReturnType<typeof createSiegeBoss> | undefined
   let approachTicks = 0
   function startSiegeBoss() {
