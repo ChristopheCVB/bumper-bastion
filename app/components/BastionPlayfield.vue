@@ -2,6 +2,7 @@
 import { CanvasTexture, SRGBColorSpace } from 'three'
 import { ballRadius, bankStartZ, batLength, batRadius, table, type Match } from '~/game/match'
 
+import { meterCapacity } from '~/game/scrap'
 import { swarmerRadius } from '~/game/wave'
 
 const props = defineProps<{ game: Match, frame: number }>()
@@ -145,9 +146,16 @@ onBeforeUnmount(() => faceplates.value.forEach(texture => texture.dispose()))
       <TresBoxGeometry :args="[5.2, 0.4, 0.74]" />
       <TresMeshStandardMaterial color="#644e38" :metalness="0.6" />
     </TresMesh>
-    <TresMesh v-for="pip in 6" :key="pip" :position="[(pip - 3.5) * 0.40, 0.41, 0]">
+    <TresMesh v-for="pip in 6" :key="pip" :position="[pip * 0.34 - 2.64, 0.41, 0]">
       <TresBoxGeometry :args="[0.28, 0.045, 0.27]" />
       <TresMeshBasicMaterial :color="pip <= game.gateHp ? '#f5d485' : '#382c26'" />
+    </TresMesh>
+    <TresMesh
+      v-for="pip in meterCapacity" :key="'scrap' + pip"
+      :position="[pip * 0.43, 0.42, 0]" :rotation="[0, Math.PI / 4, 0]"
+    >
+      <TresBoxGeometry :args="[0.23, 0.06, 0.23]" />
+      <TresMeshBasicMaterial :color="pip <= game.meter ? '#ffd249' : '#392d19'" />
     </TresMesh>
   </TresGroup>
   <TresGroup v-for="flipper in game.flippers" :key="flipper.side" :position="[flipper.x, 0.20, flipper.z]" :rotation="[0, -flipper.side * flipper.angle, 0]">
@@ -188,6 +196,16 @@ onBeforeUnmount(() => faceplates.value.forEach(texture => texture.dispose()))
     <TresBoxGeometry :args="[0.11, 0.10, 0.34]" />
     <TresMeshBasicMaterial color="#fff4b1" />
   </TresMesh>
+  <TresGroup v-for="shard in game.shards" :key="'shard' + shard.id" :position="[shard.x, 0.25, shard.z]">
+    <TresMesh :rotation="[0, frame * 0.025 + shard.id, Math.PI / 7]">
+      <TresOctahedronGeometry :args="[0.26]" />
+      <TresMeshStandardMaterial color="#ffca30" emissive="#ff9d12" :emissive-intensity="0.55" :metalness="0.32" :roughness="0.3" />
+    </TresMesh>
+    <TresMesh :position="[0, -0.18, 0]" :rotation="[-Math.PI / 2, 0, 0]">
+      <TresRingGeometry :args="[0.23, 0.29, 20]" />
+      <TresMeshBasicMaterial color="#d29a25" />
+    </TresMesh>
+  </TresGroup>
 
   <TresMesh v-for="ball in game.balls" :key="ball.id" :position="[ball.x, ballRadius + 0.05, ball.z]">
     <TresSphereGeometry :args="[ballRadius, 24, 16]" />

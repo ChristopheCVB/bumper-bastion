@@ -1,4 +1,5 @@
 import { createCannons, makeBumper, type Bumper } from './cannons'
+import { createScrap } from './scrap'
 import { createWave, marchSpeed, swarmerRadius, type Arrival, type Swarmer } from './wave'
 
 export const stepSeconds = 1 / 240
@@ -75,7 +76,8 @@ function moveBall(ball: Trajectory) {
 }
 
 export function createMatch(setup: { balls?: Trajectory[], swarmers?: Arrival[], onBounce?: (frequency: number) => void } = {}) {
-  const wave = createWave(setup.swarmers)
+  const scrap = createScrap()
+  const wave = createWave(setup.swarmers, scrap.drop)
   const cannons = createCannons(wave, stepSeconds)
   let nextId = 0
   function newBall(trajectory: Trajectory): Ball {
@@ -223,6 +225,7 @@ export function createMatch(setup: { balls?: Trajectory[], swarmers?: Arrival[],
       if (balls[i]!.z <= table.bottom) continue
       balls.splice(i, 1)
     }
+    scrap.collect(balls, stepSeconds)
     const emptyTable = balls.length === 0
     gateHp = Math.max(0, gateHp - wave.reachGate() - Number(emptyTable))
     if (gateHp === 0) {
@@ -255,6 +258,8 @@ export function createMatch(setup: { balls?: Trajectory[], swarmers?: Arrival[],
 
   return {
     slugs: cannons.slugs, wave, balls, flippers, bumpers, flip, advance, aimDots,
+    shards: scrap.shards,
+    get meter() { return scrap.meter },
     get relaunchSeconds() { return relaunchTicks * stepSeconds },
     get relaunchSide() { return relaunchSide },
     get gateHp() { return gateHp },
