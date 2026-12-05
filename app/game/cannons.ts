@@ -1,21 +1,22 @@
 import { swarmerRadius, type Swarmer, type createWave } from './wave'
 
-export const impactsPerTier = 3
-const highestTier = 3
-export const fullUpgradeImpacts = (hitsPerTier: number) => highestTier * hitsPerTier
+export type TierThresholds = readonly [number, number, number]
 
-export function bumperTier(impacts: number, hitsPerTier = impactsPerTier) {
-  return Math.min(highestTier, Math.floor(impacts / hitsPerTier))
+export function fixedThresholds(interval: number): TierThresholds {
+  return [interval, interval * 2, interval * 3]
 }
 
-export function bumperCharge(impacts: number, hitsPerTier = impactsPerTier) {
-  return impacts >= fullUpgradeImpacts(hitsPerTier) ? hitsPerTier : impacts % hitsPerTier
+const defaultThresholds = fixedThresholds(3)
+
+export function bumperTier(impacts: number, thresholds = defaultThresholds) {
+  const next = thresholds.findIndex(threshold => impacts < threshold)
+  return next === -1 ? thresholds.length : next
 }
 
-export function makeBumper(name: string, x: number, z: number, radius: number, hitsPerTier = impactsPerTier) {
+export function makeBumper(name: string, x: number, z: number, radius: number, thresholds = defaultThresholds) {
   return {
     name, x, z, radius, impacts: 0, yaw: 0, pulse: 0, nextShot: Infinity,
-    get tier() { return bumperTier(this.impacts, hitsPerTier) },
+    get tier() { return bumperTier(this.impacts, thresholds) },
   }
 }
 export type Bumper = ReturnType<typeof makeBumper>

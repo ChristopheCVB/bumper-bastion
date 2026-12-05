@@ -5,7 +5,9 @@ import { createTableAudio } from '~/game/audio'
 import { createMatch, gateMaxHp, multiballDuration, stepSeconds, type Side } from '~/game/match'
 import { frequentTrios } from '~/game/cadence-prototype'
 
-const props = defineProps<{ hitsPerTier: number }>()
+import type { TierThresholds } from '~/game/cannons'
+
+const props = defineProps<{ thresholds: TierThresholds }>()
 const emit = defineEmits<{ report: [summary: string] }>()
 const events = ref<string[]>([])
 let ticks = 0
@@ -18,7 +20,7 @@ useSeoMeta({ title: 'Bumper Bastion' })
 const sides = [-1, 1] as const
 const audio = createTableAudio()
 const game = shallowRef(createMatch({
-  swarmers: frequentTrios(), capacity: 16, hitsPerTier: props.hitsPerTier,
+  swarmers: frequentTrios(), capacity: 16, thresholds: props.thresholds,
   onUpgrade: bumper => logMoment(bumper.name + ' T' + bumper.tier),
   onBounce: frequency => audio.withContext(context => playChime(context, frequency)),
 }))

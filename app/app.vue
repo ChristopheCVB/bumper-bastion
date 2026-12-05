@@ -1,11 +1,21 @@
 <script setup lang="ts">
-const variants = ['3', '6', '9', '12', '15'] as const
+import { fixedThresholds, type TierThresholds } from '~/game/cannons'
+
+const variants = ['3', '6', '9', '12', '15', '9-18-36', '9-27-63'] as const
 
 const route = useRoute()
 const variant = computed(() => variants.find(v => v === route.query.variant) ?? '3')
+const thresholds = computed<TierThresholds>(() => {
+  if (variant.value === '9-18-36') return [9, 18, 36]
+  if (variant.value === '9-27-63') return [9, 27, 63]
+  return fixedThresholds(Number(variant.value))
+})
+const label = computed(() => variant.value.includes('-')
+  ? thresholds.value.join(' / ') + ' total hits'
+  : variant.value + ' hits per tier')
 const attempt = ref(0)
 const reports = reactive<Record<string, string>>({})
-const run = computed(() => variant.value + ' hits per tier, attempt ' + (attempt.value + 1))
+const run = computed(() => label.value + ', attempt ' + (attempt.value + 1))
 function cycle(direction: number) {
   const index = (variants.indexOf(variant.value) + direction + variants.length) % variants.length
   attempt.value++
@@ -23,10 +33,10 @@ onBeforeUnmount(() => window.removeEventListener('keydown', arrow))
 </script>
 
 <template>
-  <UpgradePrototypeTable :key="run" :hits-per-tier="Number(variant)" @report="reports[run] = $event" />
+  <UpgradePrototypeTable :key="run" :thresholds="thresholds" @report="reports[run] = $event" />
   <aside class="prototype-switcher" aria-label="Bumper upgrade playtest">
     <button aria-label="Previous variant" @click="cycle(-1)">←</button>
-    <div><strong>{{ variant }} hits per tier · Frequent trios</strong><br>
+    <div><strong>{{ label }} · Frequent trios</strong><br>
       <small>A / D to play · ← / → change pace</small>
     </div>
     <button aria-label="Next variant" @click="cycle(1)">→</button>

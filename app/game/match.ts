@@ -1,4 +1,4 @@
-import { createCannons, impactsPerTier, makeBumper, type Bumper } from './cannons'
+import { createCannons, fixedThresholds, makeBumper, type TierThresholds, type Bumper } from './cannons'
 import { createScrap, meterCapacity } from './scrap'
 import { createWave, marchSpeed, swarmerRadius, type Arrival, type Swarmer } from './wave'
 
@@ -78,7 +78,7 @@ function moveBall(ball: Trajectory) {
   }
 }
 
-export function createMatch(setup: { balls?: Trajectory[], swarmers?: Arrival[], capacity?: number, hitsPerTier?: number, onUpgrade?: (bumper: Bumper) => void, onBounce?: (frequency: number) => void } = {}) {
+export function createMatch(setup: { balls?: Trajectory[], swarmers?: Arrival[], capacity?: number, thresholds?: TierThresholds, hitsPerTier?: number, onUpgrade?: (bumper: Bumper) => void, onBounce?: (frequency: number) => void } = {}) {
   const capacity = setup.capacity ?? meterCapacity
   const scrap = createScrap(capacity)
   const wave = createWave(setup.swarmers, scrap.drop)
@@ -88,13 +88,13 @@ export function createMatch(setup: { balls?: Trajectory[], swarmers?: Arrival[],
     return { ...trajectory, id: ++nextId, cradle: null, cradleTime: 0, swarmerContacts: new Set(), bumperContacts: new Set(), bounces: 0 }
   }
   const balls = (setup.balls ?? []).map(newBall)
-  const hitsPerTier = setup.hitsPerTier ?? impactsPerTier
+  const thresholds = setup.thresholds ?? fixedThresholds(setup.hitsPerTier ?? 3)
   const bumpers = [
-    makeBumper('West', -2.35, -3.1, 0.64, hitsPerTier),
-    makeBumper('Crown', 0, -5.95, 0.68, hitsPerTier),
-    makeBumper('East', 2.35, -3.1, 0.64, hitsPerTier),
-    makeBumper('Upper west', -2.25, -6.2, 0.53, hitsPerTier),
-    makeBumper('Upper east', 2.25, -6.2, 0.53, hitsPerTier),
+    makeBumper('West', -2.35, -3.1, 0.64, thresholds),
+    makeBumper('Crown', 0, -5.95, 0.68, thresholds),
+    makeBumper('East', 2.35, -3.1, 0.64, thresholds),
+    makeBumper('Upper west', -2.25, -6.2, 0.53, thresholds),
+    makeBumper('Upper east', 2.25, -6.2, 0.53, thresholds),
   ]
   const flippers = [makeFlipper(-1), makeFlipper(1)]
   let hitStopTicks = 0
@@ -285,7 +285,7 @@ export function createMatch(setup: { balls?: Trajectory[], swarmers?: Arrival[],
 
   return {
     slugs: cannons.slugs, wave, balls, flippers, bumpers, flip, advance, aimDots,
-    hitsPerTier, capacity, shards: scrap.shards,
+    thresholds, capacity, shards: scrap.shards,
     get armed() { return armed() },
     get multiballSeconds() { return multiballTicks * stepSeconds },
     get meter() { return scrap.meter },

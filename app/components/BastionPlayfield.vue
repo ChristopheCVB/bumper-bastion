@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { CanvasTexture, SRGBColorSpace } from 'three'
-import { bumperCharge, bumperTier, fullUpgradeImpacts } from '~/game/cannons'
+import { bumperTier } from '~/game/cannons'
 import { ballRadius, bankStartZ, batLength, batRadius, gateMaxHp, multiballDuration, table, type Match } from '~/game/match'
 import { swarmerRadius } from '~/game/wave'
 
@@ -11,8 +11,8 @@ const aimDots = computed(() => {
   return props.game.aimDots()
 })
 const bankLength = Math.SQRT2 * (table.bottom - bankStartZ)
-const hitsPerTier = props.game.hitsPerTier
-const maxHits = fullUpgradeImpacts(hitsPerTier)
+const thresholds = props.game.thresholds
+const maxHits = thresholds[2]
 const faceplates = shallowRef<CanvasTexture[]>([])
 onMounted(() => {
   faceplates.value = Array.from({ length: maxHits + 1 }, (_, impacts) => {
@@ -24,9 +24,12 @@ onMounted(() => {
     paint.fillRect(0, 0, canvas.width, canvas.height)
     paint.fillStyle = '#ffdfab'
     paint.font = 'bold 65px sans-serif'
-    paint.fillText('T' + bumperTier(impacts, hitsPerTier), 5, 65)
+    const tier = bumperTier(impacts, thresholds)
+    const start = thresholds[Math.min(tier, 2) - 1] ?? 0
+    const hitsPerTier = (thresholds[tier] ?? maxHits) - start
+    paint.fillText('T' + tier, 5, 65)
     for (let pip = 0; pip < hitsPerTier; pip++) {
-      paint.fillStyle = pip < bumperCharge(impacts, hitsPerTier) ? '#ffed90' : '#655746'
+      paint.fillStyle = pip < impacts - start ? '#ffed90' : '#655746'
       paint.fillRect(104 + pip * 114 / hitsPerTier, 17, 78 / hitsPerTier, 46)
     }
     const texture = new CanvasTexture(canvas)
