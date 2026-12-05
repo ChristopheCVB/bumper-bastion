@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { CanvasTexture, SRGBColorSpace } from 'three'
 import { ballRadius, bankStartZ, batLength, batRadius, table, type Match } from '~/game/match'
 
 import { swarmerRadius } from '~/game/wave'
@@ -10,6 +11,28 @@ const aimDots = computed(() => {
   return props.game.aimDots()
 })
 const bankLength = Math.SQRT2 * (table.bottom - bankStartZ)
+const faceplates = shallowRef<CanvasTexture[]>([])
+onMounted(() => {
+  faceplates.value = Array.from({ length: 10 }, (_, impacts) => {
+    const canvas = document.createElement('canvas')
+    canvas.width = 224
+    canvas.height = 80
+    const paint = canvas.getContext('2d')!
+    paint.fillStyle = '#15201c'
+    paint.fillRect(0, 0, canvas.width, canvas.height)
+    paint.fillStyle = '#ffdfab'
+    paint.font = 'bold 65px sans-serif'
+    paint.fillText('T' + Math.floor(impacts / 3), 5, 65)
+    for (let pip = 0; pip < 3; pip++) {
+      paint.fillStyle = impacts === 9 || pip < impacts % 3 ? '#ffed90' : '#655746'
+      paint.fillRect(104 + pip * 38, 17, 26, 46)
+    }
+    const texture = new CanvasTexture(canvas)
+    texture.colorSpace = SRGBColorSpace
+    return texture
+  })
+})
+onBeforeUnmount(() => faceplates.value.forEach(texture => texture.dispose()))
 </script>
 
 <template>
@@ -64,7 +87,7 @@ const bankLength = Math.SQRT2 * (table.bottom - bankStartZ)
     </TresMesh>
     <TresMesh :position="[0, 0.28, 0]">
       <TresCylinderGeometry :args="[bumper.radius, bumper.radius, 0.31, 24]" />
-      <TresMeshStandardMaterial color="#985e3d" emissive="#ef7d45" :emissive-intensity="0.08" :metalness="0.5" :roughness="0.35" />
+      <TresMeshStandardMaterial color="#985e3d" emissive="#ef7d45" :emissive-intensity="0.08 + bumper.pulse * 0.8" :metalness="0.5" :roughness="0.35" />
     </TresMesh>
     <TresMesh
       v-for="tooth in (bumper.name === 'Crown' ? 5 : 0)" :key="tooth"
@@ -76,6 +99,23 @@ const bankLength = Math.SQRT2 * (table.bottom - bankStartZ)
     <TresMesh :position="[0, 0.48, 0]">
       <TresCylinderGeometry :args="[bumper.radius * 0.54, bumper.radius * 0.60, 0.16, 12]" />
       <TresMeshStandardMaterial color="#d3a376" :metalness="0.45" :roughness="0.35" />
+    </TresMesh>
+    <TresGroup v-if="bumper.tier" :position="[0, 0.61, 0]" :rotation="[0, bumper.yaw, 0]">
+      <TresMesh :position="[0, 0, 0.37]">
+        <TresBoxGeometry :args="[0.19, 0.17, 0.69]" />
+        <TresMeshStandardMaterial color="#ffca8c" :metalness="0.45" :roughness="0.32" />
+      </TresMesh>
+    </TresGroup>
+    <TresMesh v-if="faceplates.length" :position="[0, 0.56, bumper.radius * 0.72]" :rotation="[-0.96, 0, 0]">
+      <TresPlaneGeometry :args="[bumper.radius * 1.9, bumper.radius * 0.69]" />
+      <TresMeshBasicMaterial :map="faceplates[Math.min(9, bumper.impacts)]" />
+    </TresMesh>
+    <TresMesh
+      v-if="bumper.pulse > 0" :position="[0, 0.09, 0]" :rotation="[-Math.PI / 2, 0, 0]"
+      :scale="1 + (1 - bumper.pulse) * 1.05"
+    >
+      <TresRingGeometry :args="[bumper.radius + 0.12, bumper.radius + 0.20, 40]" />
+      <TresMeshBasicMaterial color="#ffe7a4" transparent :opacity="bumper.pulse * 0.9" :depth-write="false" />
     </TresMesh>
   </TresGroup>
 
@@ -131,6 +171,14 @@ const bankLength = Math.SQRT2 * (table.bottom - bankStartZ)
       <TresMeshBasicMaterial color="#ffd8b5" />
     </TresMesh>
   </TresGroup>
+
+  <TresMesh
+    v-for="slug in game.slugs" :key="'slug' + slug.id" :position="[slug.x, 0.31, slug.z]"
+    :rotation="[0, Math.atan2(slug.vx, slug.vz), 0]"
+  >
+    <TresBoxGeometry :args="[0.11, 0.10, 0.34]" />
+    <TresMeshBasicMaterial color="#fff4b1" />
+  </TresMesh>
 
   <TresMesh v-for="ball in game.balls" :key="ball.id" :position="[ball.x, ballRadius + 0.05, ball.z]">
     <TresSphereGeometry :args="[ballRadius, 24, 16]" />
