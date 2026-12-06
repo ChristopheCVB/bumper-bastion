@@ -1,0 +1,33 @@
+# Round Bumpers and Cannon upgrades
+
+The local gallery contains two Bumper bases and four Cannon heads. The shortest route to a fortress silhouette is Kenney’s stone plinth with a custom circular contact band. Grab3D’s pinball Bumper offers a separate rubber ring with its own pivot if the player prefers a more recognizable arcade silhouette. The following progression is a candidate for visual review. [Research ticket](https://github.com/ChristopheCVB/bumper-bastion/issues/55) · [Model-selection brief](https://github.com/ChristopheCVB/bumper-bastion/issues/53)
+
+## Files and licenses
+
+Kenney created both kits. Each version 2.1 archive includes a CC0 declaration in `License.txt`, permits commercial use, and describes credit to Kenney as optional. Download the Tower Defense Kit from the creator’s itch.io listing using the free download option, or download the Pirate Kit ZIP from Kenney’s OpenGameArt listing. The filenames below are under `Models/GLB format/`. Each pack needs its own `Textures/colormap.png` next to the models in the same relative location. The palettes differ. Both archives also include editable OBJ and FBX copies. [Tower Defense Kit](https://kenney-assets.itch.io/tower-defense-kit) · [Pirate Kit](https://opengameart.org/content/pirate-kit) · [CC0 1.0 terms](https://creativecommons.org/publicdomain/zero/1.0/)
+
+Grab3D publishes Bumper Bouncer as CC0 1.0 with free GLB and Blender downloads. The GLB embeds six JPEG texture resources, has separate body and rubber meshes, and identifies its creator and license in the root node. Recoloring, cutting a mounting socket and distributing the adapted model with the game are permitted. An optional credits line for this set is “Tower Defense Kit and Pirate Kit by Kenney. Bumper Bouncer by Grab3D. CC0 1.0.” [Bumper Bouncer and license](https://grab3d.com/models/props/bumper-bouncer/) · [CC0 1.0 terms](https://creativecommons.org/publicdomain/zero/1.0/)
+
+| Gallery model | Inspected file | Triangles displayed | Fit and proposed changes |
+| --- | --- | ---: | --- |
+| Rubber-ring Bumper | Grab3D, `bumper-bouncer.glb` | 8,732 | Rounded yellow dome and pink rim. Size is 1.24 × 1.24 across and 1.006 high. Pulse the separate `bumper-bouncer_rubber` node around its centered pivot. Recolor the rim to suit the table and flatten the star cap or remove it in Blender to mount a Cannon. [Download](https://grab3d.com/dl/bumper-bouncer/bumper-bouncer.glb) |
+| Fortress Bumper base | Tower Defense, `tower-round-base.glb` | 408 | Stone center above a terracotta plinth with small corner projections. One mesh, 1 × 1 across and 0.21 high. Inset the plinth beneath a circular rubber band so the visible strike surface follows the circle. [Pack](https://kenney.nl/assets/tower-defense-kit) |
+| Pirate carriage Cannon | Pirate, `cannon.glb` | 232 | Slender single barrel on a timber carriage without wheels. Rotate the whole assembly on the Bumper socket. Its root contains most of the geometry and the two children are named `Group`. [Pack](https://kenney.nl/assets/pirate-kit) |
+| Tower Cannon | Tower Defense, `weapon-cannon.glb` | 644 | A wide, single iron muzzle on an orange swivel mount. The named `barrel` child has 248 triangles and the mount has 396. Both use the pack palette. [Pack](https://kenney.nl/assets/tower-defense-kit) |
+| Armored turret | Tower Defense, `weapon-turret.glb` | 620 | A square armored housing with a short muzzle. Its separate head is named `barrel`. Consider it as an alternate heavy turret if the short muzzle points clearly enough in the fixed camera. [Pack](https://kenney.nl/assets/tower-defense-kit) |
+| Three-way Cannon | Gallery adaptation of `weapon-cannon.glb` | 1,140 | The gallery variant keeps one mount and instances the original barrel mesh three times. Narrower side barrels point outward by 0.29 radians, matching the game's projectile offsets. No new texture. [Source asset pack](https://kenney.nl/assets/tower-defense-kit) · [Spread behavior](https://github.com/ChristopheCVB/bumper-bastion/blob/e470ff68cc0277c46dbce16c4ec4fe68b67cc4cf/app/game/cannons.ts#L47) |
+
+Counts come from the inspected GLB triangle indices, including mesh instances for the three-way variant. The gallery preserves the five source GLBs byte-for-byte and adds one adapted GLB. The two Kenney palettes remain in separate directories. [Tower Defense download](https://kenney-assets.itch.io/tower-defense-kit) · [Pirate download](https://opengameart.org/content/pirate-kit) · [Grab3D download](https://grab3d.com/dl/bumper-bouncer/bumper-bouncer.glb)
+
+## Proposed progression in the fixed camera
+
+| Bumper tier | Appearance to review | Game cue |
+| --- | --- | --- |
+| 0 | Choose one Bumper base. A shallow, centered cap sits within the circular rebound band. | Keep the contact band visible all the way around. Pulse its emissive intensity on impact. |
+| 1 | Fit the Pirate carriage Cannon on a small centered socket. | One narrow barrel shows the direction of the single slug. |
+| 2 | Fit the heavier Tower Cannon. The armored turret is an alternate head for this tier. | Use the heavier silhouette to signal the stronger single slug. |
+| 3 | Use the three-way Tower Cannon variant. | Show the center muzzle and both angled muzzles so a player can anticipate spread. |
+
+The five Bumpers have individual collision radii of 0.53, 0.64 or 0.68 table units. Scale each base to its own Bumper, fit the chosen strike band to that radius and keep the turret centered on its yaw pivot. Size the head at the smallest Bumper first. The model mesh supplies the appearance while the game continues to resolve circular impacts, upgrades at 9, 18 and 36 impacts, and the Tier 3 three-way shot. [Layout and radii](https://github.com/ChristopheCVB/bumper-bastion/blob/e470ff68cc0277c46dbce16c4ec4fe68b67cc4cf/app/game/match.ts#L116) · [Charge and attacks](https://github.com/ChristopheCVB/bumper-bastion/blob/e470ff68cc0277c46dbce16c4ec4fe68b67cc4cf/app/game/cannons.ts)
+
+Keep the tier and charge faceplate on the front edge with clearance through the entire yaw sweep. Leave the existing purple targeting ring outside the band, put the jam web above the selected head, and keep the Crown Bumper's teeth and the Multiball cue visible. The armed shot and jam clear still occur on a Bumper impact. The remaining selection question is whether the ring, three muzzles and web are distinguishable at the upper Bumpers' size in the gameplay camera. [Current overlays](https://github.com/ChristopheCVB/bumper-bastion/blob/e470ff68cc0277c46dbce16c4ec4fe68b67cc4cf/app/components/BastionPlayfield.vue#L93) · [Six-wave visibility requirements](https://github.com/ChristopheCVB/bumper-bastion/issues/44)
