@@ -2,10 +2,14 @@
 .github
 .agents
 
+# Railpack reads the tool versions from package.json.
+/mise.toml
+
 **/node_modules
 **/.nuxt
 **/.nuxtrc
 **/.output
+/dist
 **/.data
 **/coverage
 
