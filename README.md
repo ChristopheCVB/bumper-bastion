@@ -9,13 +9,12 @@ mise exec -- pnpm install --frozen-lockfile
 mise exec -- pnpm dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) to see the Bumper Bastion starter page.
+Open [http://localhost:3000](http://localhost:3000) to play Bumper Bastion.
 
 ```sh
 mise exec -- pnpm lint
 mise exec -- pnpm typecheck
 mise exec -- pnpm test
-mise exec -- pnpm build
 ```
 
 ## Environment
@@ -24,26 +23,20 @@ Copy `.env.example` to `.env` for local configuration. When using server session
 or derived secrets, set `NUXT_APP_SECRET` to a value generated with
 `openssl rand -base64 32`.
 
-For production, provide `NUXT_APP_SECRET` as a runtime environment variable. Use
-a separate value per environment and keep it stable across deployments and
-instances. [Nuxt application secret](https://nuxt.com/docs/4.x/guide/going-further/runtime-config#application-secret)
+## Production build
 
-## Production image
-
-Build and run the same image used by CI.
+Generate the static site and serve it locally over HTTP.
 
 ```sh
-docker build --tag bumper-bastion .
-docker run --rm --publish 127.0.0.1:3000:3000 bumper-bastion
+mise exec -- pnpm build
+python3 -m http.server 4173 --bind 127.0.0.1 --directory .output/public
 ```
 
-Open [http://localhost:3000](http://localhost:3000) to see the Bumper Bastion starter page.
+Open [http://localhost:4173](http://localhost:4173) to play the generated site. See [production deployment](docs/deployment.md) for the Coolify and GitHub Actions settings.
 
 ## Dependency updates
 
-Dependabot checks npm dependencies, Docker base images, and GitHub Actions weekly and groups minor and patch updates by ecosystem.
-
-When a Dependabot PR changes the Node.js version in `Dockerfile`, including a patch update, update `engines.node` in `package.json` in the same PR. The Docker build in CI checks that the image's Node.js version matches the manifest pin. Run `docker build --tag bumper-bastion .` to check the update locally.
+Dependabot checks npm dependencies and GitHub Actions weekly and groups minor and patch updates by ecosystem.
 
 ## Model credits
 

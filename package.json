@@ -16,7 +16,7 @@
     "lint": "eslint .",
     "typecheck": "nuxt typecheck",
     "test": "vitest run",
-    "build": "nuxt build",
+    "build": "nuxt generate",
     "postinstall": "nuxt prepare"
   },
   "dependencies": {

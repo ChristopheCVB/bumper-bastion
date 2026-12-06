@@ -50,46 +50,34 @@ jobs:
       - name: Test
         run: pnpm test
 
-  docker:
-    name: Docker image
-    needs: check
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
-
-      - name: Build the production image
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
-        with:
-          context: .
-          tags: bumper-bastion:ci
-          load: true
-          push: false
-          cache-from: type=gha,scope=bumper-bastion-image
-          cache-to: type=gha,scope=bumper-bastion-image,mode=max
+      - name: Build the static site
+        run: pnpm build
 
       - name: Smoke-test Bumper Bastion over HTTP
+        shell: bash
         run: |
-          container_id=$(docker run --pull never --detach --publish 127.0.0.1::3000 bumper-bastion:ci)
-          cleanup() {
-            if [[ $? -ne 0 ]]; then
-              docker logs "$container_id" >&2 || true
-            fi
-            docker rm --force "$container_id" >/dev/null
-          }
-          trap cleanup EXIT
+          python3 -m http.server 4173 --bind 127.0.0.1 --directory .output/public &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
 
-          address=$(docker port "$container_id" 3000/tcp)
-          for attempt in {1..15}; do
-            if response_with_status=$(curl --fail --silent --max-time 2 --write-out '\n%{http_code}' "http://$address/") &&
-               [[ "$response_with_status" == *"Bumper Bastion"* && "$response_with_status" == *$'\n'2[0-9][0-9] ]]; then
-              exit 0
+          base_url=http://127.0.0.1:4173
+          curl_options=(--fail --silent --show-error --max-time 10)
+          homepage=$(curl "${curl_options[@]}" --retry 5 --retry-connrefused --retry-delay 1 "$base_url/")
+          if [[ "$homepage" != *'<title>Bumper Bastion</title>'* || "$homepage" != *'aria-label="Bastion Gate HP"'* ]]; then
+            echo 'The prerendered homepage is missing the Bumper Bastion title or Bastion Gate HP HUD.' >&2
+            exit 1
+          fi
+
+          for extension in js css; do
+            if ! bundles=$(grep -oE "/_nuxt/[^\"[:space:]]+\.$extension" <<< "$homepage" | sort -u); then
+              echo "The prerendered homepage does not reference a generated $extension bundle." >&2
+              exit 1
             fi
-            sleep 1
+            while IFS= read -r bundle; do
+              curl "${curl_options[@]}" --output /dev/null "$base_url$bundle"
+            done <<< "$bundles"
           done
 
-          echo "Bumper Bastion did not serve its starter page at http://$address/." >&2
-          exit 1
+          for asset in /models/table/portcullis.glb /models/modular/arcade-paddle.glb /models/cannon/tower/Textures/colormap.png; do
+            curl "${curl_options[@]}" --output /dev/null "$base_url$asset"
+          done
