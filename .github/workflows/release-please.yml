@@ -15,9 +15,36 @@ concurrency: release-please
 jobs:
   release-please:
     runs-on: ubuntu-latest
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
     steps:
-      - uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
+      - id: release
+        uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
         with:
           # A maintainer selects "Approve workflows to run" on the release PR to start CI.
           token: ${{ secrets.GITHUB_TOKEN }}
           release-type: node
+
+  deploy:
+    name: Deploy to Coolify
+    needs: release-please
+    if: needs.release-please.outputs.release_created == 'true'
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Require Coolify host
+        env:
+          COOLIFY_DOMAIN: ${{ vars.COOLIFY_DOMAIN }}
+        run: |
+          if [[ -z "$COOLIFY_DOMAIN" ]]; then
+            echo "::error::Set the COOLIFY_DOMAIN Actions variable to the Coolify host."
+            exit 1
+          fi
+
+      - uses: ChristopheCVB/coolify-deploy-action@fbb733d8308e2cb434713e577930d13b4e41953f # v6.0.0
+        with:
+          domain: ${{ vars.COOLIFY_DOMAIN }}
+          uuid: ${{ vars.COOLIFY_APP_UUID }}
+          token: ${{ secrets.COOLIFY_API_TOKEN }}
+          waitForDeploy: 'true'
+          timeout: '900'
