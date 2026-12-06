@@ -43,3 +43,15 @@ The expected repo is `ChristopheCVB/bumper-bastion`.
 - Claim the ticket with `gh issue edit <number> --add-assignee @me` as the first write.
 - Resolve the ticket by commenting with the answer, closing it, then adding a
   short summary and issue link to Decisions-so-far on the map.
+
+### Archive research before closing its ticket
+
+1. Push an `archive/research/<name>` tag at the final commit of the temporary
+   `research/<name>` branch. Verify the remote tag points to that full commit SHA.
+2. Link the findings in the resolution comment using the full commit SHA.
+   Update existing issue and comment links that point to the branch.
+3. Check that the branch still points to the archived commit and has no open
+   pull request or active worktree. Delete the temporary branch locally and
+   remotely.
+4. Verify the branch is gone in both places and the SHA links still resolve,
+   then close the ticket.
