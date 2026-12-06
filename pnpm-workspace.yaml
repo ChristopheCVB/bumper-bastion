@@ -1,4 +1,4 @@
-# mise and Docker select the pinned pnpm version. Omit pnpm's boot document for GitHub compatibility.
+# mise and Railpack select the pinned pnpm version. Omit pnpm's boot document for GitHub compatibility.
 pmOnFail: ignore
 
 allowBuilds:
