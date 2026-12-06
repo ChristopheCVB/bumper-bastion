@@ -9,6 +9,7 @@
 **/.nuxt
 **/.nuxtrc
 **/.output
+/dist
 **/.data
 **/coverage
 
