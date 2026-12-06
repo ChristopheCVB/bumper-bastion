@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { CanvasTexture, SRGBColorSpace } from 'three'
 import { bumperCharge, fullUpgradeImpacts } from '~/game/cannons'
-import { ballRadius, bankStartZ, batLength, batRadius, gateMaxHp, multiballDuration, table, type Match } from '~/game/match'
+import { ballRadius, batLength, batRadius, drainWidth, gateMaxHp, lowerRails, multiballDuration, railRadius, type Match } from '~/game/match'
 import { bossRadius } from '~/game/siege-boss'
 import { swarmerRadius } from '~/game/wave'
 
@@ -11,7 +11,6 @@ const aimDots = computed(() => {
   void props.frame
   return props.game.aimDots()
 })
-const bankLength = Math.SQRT2 * (table.bottom - bankStartZ)
 const pipSpacing = computed(() => {
   void props.frame
   return Math.min(0.4, 8.8 / Math.max(1, props.game.wave.total))
@@ -147,16 +146,18 @@ onBeforeUnmount(() => faceplates.value.forEach(texture => texture.dispose()))
     </TresMesh>
   </TresGroup>
 
-  <TresMesh
-    v-for="side in [-1, 1]" :key="'bank' + side"
-    :position="[side * (table.halfWidth - (table.bottom - bankStartZ) / 2 + 0.11), 0.15, (table.bottom + bankStartZ) / 2 + 0.11]"
-    :rotation="[0, -side * Math.PI / 4, 0]"
-  >
-    <TresBoxGeometry :args="[0.31, 0.3, bankLength]" />
-    <TresMeshStandardMaterial color="#977148" :metalness="0.62" :roughness="0.35" />
-  </TresMesh>
+  <TresGroup v-for="(rail, index) in lowerRails" :key="'bank' + index" :position="[rail.x, 0.16, rail.z]" :rotation="[0, Math.atan2(rail.dx, rail.dz), 0]">
+    <TresMesh :position="[0, 0, rail.length / 2]">
+      <TresBoxGeometry :args="[railRadius * 2, 0.30, rail.length]" />
+      <TresMeshStandardMaterial color="#977148" :metalness="0.62" :roughness="0.35" />
+    </TresMesh>
+    <TresMesh :position="[0, 0, rail.length]">
+      <TresCylinderGeometry :args="[railRadius, railRadius, 0.30, 16]" />
+      <TresMeshStandardMaterial color="#977148" :metalness="0.62" :roughness="0.35" />
+    </TresMesh>
+  </TresGroup>
   <TresMesh :position="[0, 0.047, 7.30]">
-    <TresBoxGeometry :args="[1.75, 0.03, 0.78]" />
+    <TresBoxGeometry :args="[drainWidth, 0.03, 0.78]" />
     <TresMeshBasicMaterial color="#0b1210" />
   </TresMesh>
   <TresGroup v-for="side in [-1, 1]" :key="'relaunch' + side" :position="[side * 2.67, 0.1, 8.13]">

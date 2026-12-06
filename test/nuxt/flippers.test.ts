@@ -1,7 +1,38 @@
 import { expect, it } from 'vitest'
-import { createMatch, type Side } from '~/game/match'
+import { batLength, batRadius, createMatch, table, type Side } from '~/game/match'
 
 const sides: Side[] = [-1, 1]
+
+it('fits two released flippers across the playfield with a two-ball Flipper tip gap', () => {
+  const match = createMatch()
+  const tips = match.flippers.map((flipper) => {
+    expect(flipper.angle * 180 / Math.PI).toBeCloseTo(-28, 8)
+    expect(Math.abs(flipper.x)).toBeCloseTo(2.313, 3)
+    return flipper.x - flipper.side * (batLength * Math.cos(flipper.angle) + batRadius)
+  })
+  expect(tips[1]! - tips[0]!).toBeCloseTo(0.92, 8)
+  const span = match.flippers.reduce((width, flipper) => width + batLength * Math.cos(flipper.angle), 0)
+  expect(span / (2 * table.halfWidth) * 100).toBeCloseTo(46.9, 1)
+})
+
+it.each(sides)('a slow feed on side %i rolls from the Return guide across the released bat', (side) => {
+  const match = createMatch({ balls: [{ x: side * 3.15, z: 5.165865, vx: -side * 0.36, vz: 0.191415 }] })
+  const ball = match.balls[0]!
+  let ticks = 0
+  while (side * ball.x > 0.6 && ticks < 360) {
+    ticks++
+    const previousX = ball.x
+    const previousSpeed = Math.hypot(ball.vx, ball.vz)
+    match.advance()
+    // The center of a rolling ball descends along one 28-degree line, through the heel.
+    expect(ball.z).toBeCloseTo(5.165865 + (3.15 - side * ball.x) * Math.tan(28 * Math.PI / 180), 4)
+    expect(side * ball.x).toBeLessThan(side * previousX)
+    expect(Math.abs(Math.hypot(ball.vx, ball.vz) - previousSpeed)).toBeLessThan(0.02)
+    expect(Math.abs(ball.vz - Math.abs(ball.vx) * Math.tan(28 * Math.PI / 180))).toBeLessThan(0.001)
+  }
+  expect(side * ball.x).toBeLessThanOrEqual(0.6)
+  expect(ticks / 240).toBeCloseTo(1.1, 1)
+})
 
 it.each(sides)('a timed tap sends the incoming ball up the table from side %i', (side) => {
   const match = createMatch()

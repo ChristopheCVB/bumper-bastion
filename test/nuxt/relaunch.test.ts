@@ -19,9 +19,9 @@ it('losing the final Live ball costs one Gate HP and starts a two-second Relaunc
 it.each([-1, 1] as const)('with no new press the Relaunch feeds the flipper opposite the opening side %i', (side) => {
   const match = createMatch()
   match.flip(side, true)
-  advance(match, 176)
   match.flip(side, false)
-  for (let i = 0; i < 720 && match.phase === 'live'; i++) match.advance()
+  Object.assign(match.balls[0]!, draining)
+  match.advance()
   expect(match.phase).toBe('relaunch')
   const positions = match.wave.active.map(enemy => enemy.z)
   advance(match, 479)

@@ -8,21 +8,39 @@ export const multiballDuration = 10
 export const gateMaxHp = 6
 export const stepSeconds = 1 / 240
 export const table = { halfWidth: 3.65, top: -7.7, bottom: 7.45 }
-// Banks slope at 45 degrees from the side walls into the center Drain.
-export const bankStartZ = 4.65
 export const ballRadius = 0.23
 export const batRadius = 0.14
 export const batLength = 1.94
-const restAngle = -0.31
+const restAngle = -28 * Math.PI / 180
+const heelX = 0.92 / 2 + batRadius + batLength * Math.cos(restAngle)
+const heelZ = 6.03
 const raisedAngle = 0.83
-const gravity = 8.5
+// Only the component along the 6.5-degree deck accelerates the ball.
+const downhillAcceleration = 75 * Math.sin(6.5 * Math.PI / 180)
+export const drainWidth = 1.70
+export const railRadius = batRadius
+
+function bankSegment(x: number, z: number, endX: number, endZ: number) {
+  const length = Math.hypot(endX - x, endZ - z)
+  return { x, z, endX, endZ, length, dx: (endX - x) / length, dz: (endZ - z) / length }
+}
+
+// The guide and the released bat share a tangent and radius at the heel.
+// Behind the pivot a second rail runs down to the separate Drain.
+export const lowerRails = ([-1, 1] as const).flatMap((side) => {
+  const wallZ = heelZ + (table.halfWidth - heelX) * Math.tan(restAngle)
+  return [
+    bankSegment(side * table.halfWidth, wallZ, side * heelX, heelZ),
+    bankSegment(side * heelX, heelZ, side * (drainWidth / 2 + railRadius), table.bottom),
+  ]
+})
 
 export type Side = -1 | 1
 export type Trajectory = { x: number, z: number, vx: number, vz: number }
 export type Ball = Trajectory & { id: number, cradle: Side | null, cradleTime: number, enemyContacts: Set<number>, bumperContacts: Set<Bumper>, bounces: number }
 
 function makeFlipper(side: Side) {
-  return { side, x: side * 2.45, z: 6.03, angle: restAngle, held: 0, down: false }
+  return { side, x: side * heelX, z: heelZ, angle: restAngle, held: 0, down: false }
 }
 type Flipper = ReturnType<typeof makeFlipper>
 
@@ -46,8 +64,26 @@ function shootFromCradle(ball: Ball, side: Side) {
   shoot(ball, side, angle, 22)
 }
 
+function reboundFromSurface(ball: Trajectory, contactX: number, contactZ: number, radius: number) {
+  const x = ball.x - contactX
+  const z = ball.z - contactZ
+  const distance = Math.hypot(x, z)
+  const reach = radius + ballRadius
+  if (distance >= reach || distance === 0) return
+  const nx = x / distance
+  const nz = z / distance
+  ball.x = contactX + reach * nx
+  ball.z = contactZ + reach * nz
+  const closing = -(ball.vx * nx + ball.vz * nz)
+  if (closing <= 0) return
+  // Settle gentle contacts so gravity can roll the ball down the face.
+  const restitution = closing < 1 ? 0 : 0.8
+  ball.vx += (1 + restitution) * closing * nx
+  ball.vz += (1 + restitution) * closing * nz
+}
+
 function moveBall(ball: Trajectory) {
-  ball.vz += gravity * stepSeconds
+  ball.vz += downhillAcceleration * stepSeconds
   const speed = Math.hypot(ball.vx, ball.vz)
   if (speed > 29) {
     ball.vx *= 29 / speed
@@ -60,19 +96,10 @@ function moveBall(ball: Trajectory) {
     ball.x = Math.sign(ball.x) * wall
     ball.vx = -Math.sign(ball.x) * Math.abs(ball.vx) * 0.94
   }
-  if (ball.z >= bankStartZ - ballRadius) {
-    const side = Math.sign(ball.x)
-    const clearance = (table.halfWidth + bankStartZ - Math.abs(ball.x) - ball.z) / Math.SQRT2
-    if (clearance < ballRadius && Math.abs(ball.x) > 0.8) {
-      const correction = (ballRadius - clearance) / Math.SQRT2
-      ball.x -= side * correction
-      ball.z -= correction
-      const closing = (side * ball.vx + ball.vz) / Math.SQRT2
-      if (closing > 0) {
-        ball.vx -= side * 1.8 * closing / Math.SQRT2
-        ball.vz -= 1.8 * closing / Math.SQRT2
-      }
-    }
+  for (const rail of lowerRails) {
+    if (ball.z < rail.z - railRadius - ballRadius) continue
+    const along = Math.max(0, Math.min(rail.length, (ball.x - rail.x) * rail.dx + (ball.z - rail.z) * rail.dz))
+    reboundFromSurface(ball, rail.x + along * rail.dx, rail.z + along * rail.dz, railRadius)
   }
   if (ball.z < table.top + ballRadius) {
     ball.z = table.top + ballRadius
@@ -264,7 +291,6 @@ export function createMatch(setup: MatchSetup = {}) {
   }
 
   function hitFlipper(ball: Ball, flipper: Flipper, rising: boolean) {
-    if (ball.vz <= 0) return
     const dx = -flipper.side * Math.cos(flipper.angle)
     const dz = -Math.sin(flipper.angle)
     const x = ball.x - flipper.x
@@ -272,6 +298,11 @@ export function createMatch(setup: MatchSetup = {}) {
     const along = Math.max(0, Math.min(batLength, x * dx + z * dz))
     if (Math.hypot(x - along * dx, z - along * dz) > ballRadius + batRadius) return
     ball.bounces = 0
+    if (!flipper.down) {
+      reboundFromSurface(ball, flipper.x + along * dx, flipper.z + along * dz, batRadius)
+      return
+    }
+    if (ball.vz <= 0) return
     if (flipper.down && flipper.held >= 0.15 && ball.vz < 13 && !balls.some(other => other.cradle === flipper.side)) {
       Object.assign(ball, { x: flipper.side * 1.83, z: 5.05, vx: 0, vz: 0, cradle: flipper.side, cradleTime: 0 })
       status = 'Cradled'
