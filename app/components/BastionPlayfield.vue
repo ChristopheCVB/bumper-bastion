@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { CanvasTexture, SRGBColorSpace } from 'three'
-import { loadFortressModel, type FortressModel } from '~/fortress/models'
+import { loadFortressModel, type FortressModel, type FortressModelId } from '~/fortress/models'
 import { buildFortressTable } from '~/fortress/table'
 import { bumperCharge, fullUpgradeImpacts } from '~/game/cannons'
 import { ballRadius, batLength, batRadius, drainWidth, gateMaxHp, multiballDuration, type Match } from '~/game/match'
@@ -8,14 +8,15 @@ import { bossRadius } from '~/game/siege-boss'
 import { swarmerRadius } from '~/game/wave'
 
 const props = defineProps<{ game: Match, frame: number }>()
-const yeti = shallowRef<FortressModel>()
-onMounted(async () => { yeti.value = await loadFortressModel('yeti') })
-const spider = shallowRef<FortressModel>()
-onMounted(async () => { spider.value = await loadFortressModel('spider') })
-const orc = shallowRef<FortressModel>()
-onMounted(async () => { orc.value = await loadFortressModel('orc') })
-const greenBlob = shallowRef<FortressModel>()
-onMounted(async () => { greenBlob.value = await loadFortressModel('greenBlob') })
+function useMonsterModel(id: FortressModelId) {
+  const model = shallowRef<FortressModel>()
+  onMounted(async () => { model.value = await loadFortressModel(id) })
+  return model
+}
+const yeti = useMonsterModel('yeti')
+const spider = useMonsterModel('spider')
+const orc = useMonsterModel('orc')
+const greenBlob = useMonsterModel('greenBlob')
 const fortress = shallowRef<Awaited<ReturnType<typeof buildFortressTable>>>()
 onMounted(async () => { fortress.value = await buildFortressTable() })
 onBeforeUnmount(() => fortress.value?.dispose())

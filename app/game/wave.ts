@@ -57,6 +57,21 @@ export function createWave(arrivals: Arrival[] = formation, onDefeat?: (enemy: E
     }
   }
 
+  function mayIntercept(ball: { x: number, z: number }, radius: number, seconds: number, stepSeconds: number) {
+    const reach = radius + swarmerRadius
+    // Knockback decays every tick, so its current speed bounds its remaining travel.
+    if (active.some(enemy => Math.hypot(ball.x - enemy.x, ball.z - enemy.z - marchSpeed * seconds)
+      <= reach + Math.hypot(enemy.vx, enemy.vz) * seconds)) return true
+    for (const enemy of pending) {
+      const age = time + seconds - enemy.arrives
+      if (age < -1e-9) break
+      // An arrival marches on its first active tick, including a partial-tick scheduling offset.
+      if (Math.hypot(ball.x - enemy.x, ball.z - enemy.z - marchSpeed * age)
+        <= reach + marchSpeed * stepSeconds) return true
+    }
+    return false
+  }
+
   function damage(enemy: Enemy, amount: number) {
     enemy.hp -= amount
     if (enemy.hp > 0) return false
@@ -77,7 +92,7 @@ export function createWave(arrivals: Arrival[] = formation, onDefeat?: (enemy: E
   }
 
   return {
-    active, advance, damage, reachGate, start, reinforce,
+    active, advance, damage, reachGate, start, reinforce, mayIntercept,
     get elapsedSeconds() { return time },
     get total() { return total },
     get defeated() { return defeated },

@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest'
 import { ballRadius, batLength, batRadius, createMatch, table, type Side } from '~/game/match'
+import { createReturnGuideFeed } from '../fixtures/flipper-feed'
 
 const sides: Side[] = [-1, 1]
 
@@ -29,7 +30,7 @@ it.each(sides)('raises the flipper on side %i through 52 degrees in exactly twel
 })
 
 it.each(sides)('a slow feed on side %i rolls from the Return guide across the released bat', (side) => {
-  const match = createMatch({ balls: [{ x: side * 3.15, z: 5.165865, vx: -side * 0.36, vz: 0.191415 }] })
+  const match = createReturnGuideFeed(side)
   const ball = match.balls[0]!
   let ticks = 0
   while (side * ball.x > 0.6 && ticks < 360) {
@@ -49,7 +50,7 @@ it.each(sides)('a slow feed on side %i rolls from the Return guide across the re
 
 it.each(sides)('aims a rolling feed across, up the center or up the same side by delaying the press on side %i', (side) => {
   function upperLane(pressTick: number) {
-    const match = createMatch({ balls: [{ x: side * 3.15, z: 5.165865, vx: -side * 0.36, vz: 0.191415 }] })
+    const match = createReturnGuideFeed(side)
     const ball = match.balls[0]!
     for (let tick = 0; tick < pressTick; tick++) match.advance()
     match.flip(side, true)
@@ -112,10 +113,13 @@ it.each(sides)('holding side %i cradles the ball until that flipper releases its
   }
 })
 
-it('ends the bank guide before a marching Swarmer can intercept the released ball', () => {
+it.each([
+  { interception: 'a marching Swarmer', releaseTick: 260 },
+  { interception: 'an arriving Swarmer trio', releaseTick: 1362 },
+])('ends the bank guide before $interception can intercept the released ball', ({ releaseTick }) => {
   const match = createMatch()
   match.flip(-1, true)
-  for (let tick = 0; tick < 260; tick++) match.advance()
+  for (let tick = 0; tick < releaseTick; tick++) match.advance()
   const guide = match.aimDots()
   expect(guide.length).toBeGreaterThan(20)
   match.flip(-1, false)
@@ -142,6 +146,23 @@ it('a center Drain removes a Live ball while a side bank turns a ball back in', 
   for (let i = 0; i < 16; i++) match.advance()
   expect(match.balls).toHaveLength(1)
   expect(match.balls[0]!.vx).toBeLessThan(0)
+})
+
+it('keeps a Live ball outside the rising flipper when its tip overtakes a moving ball', () => {
+  const match = createMatch({ balls: [{
+    x: 0.39372108400786154, z: 6.633611994180822, vx: -10.559684142004986, vz: -15.480361034380994,
+  }] })
+  const ball = match.balls[0]!
+  const bat = match.flippers[1]!
+  match.flip(1, true)
+  for (let tick = 1; tick <= 12; tick++) {
+    match.advance()
+    const dx = -Math.cos(bat.angle)
+    const dz = -Math.sin(bat.angle)
+    const along = Math.max(0, Math.min(batLength, (ball.x - bat.x) * dx + (ball.z - bat.z) * dz))
+    const distance = Math.hypot(ball.x - bat.x - along * dx, ball.z - bat.z - along * dz)
+    expect(distance, `stroke tick ${tick}`).toBeGreaterThanOrEqual(ballRadius + batRadius - 1e-8)
+  }
 })
 
 it.each(sides)('a fast ball meets the thin rising flipper on side %i and its heel sends it farther across than its tip', (side) => {

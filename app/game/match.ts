@@ -1,7 +1,7 @@
 import { createCannons, makeBumper, type Bumper } from './cannons'
 import { mixedFormation } from './formations'
 import { createScrap, meterCapacity } from './scrap'
-import { bossRadius, createSiegeBoss, escortTrio } from './siege-boss'
+import { createSiegeBoss, escortTrio } from './siege-boss'
 import { createWave, marchSpeed, swarmerRadius, webCastRange, type Arrival, type Enemy } from './wave'
 
 export const multiballDuration = 10
@@ -308,10 +308,15 @@ export function createMatch(setup: MatchSetup = {}) {
       // ball farther around the stroke than a contact nearer the heel.
       const nx = flipper.side * Math.sin(flipper.angle)
       const nz = -Math.cos(flipper.angle)
-      const surfaceSpeed = Math.min(20, along * angularSpeed)
-      const closing = surfaceSpeed - (ball.vx * nx + ball.vz * nz)
-      if (closing <= 0 || x * nx + z * nz <= 0) return
-      const normalSpeed = surfaceSpeed + 0.8 * closing
+      const strikeSpeed = Math.min(20, along * angularSpeed)
+      const closing = strikeSpeed - (ball.vx * nx + ball.vz * nz)
+      if (closing <= 0 || x * nx + z * nz <= 0) {
+        // A moving tip can catch an outbound ball after its shot impulse.
+        // Keep the capsule solid throughout the stroke, including its rounded end.
+        reboundFromSurface(ball, flipper.x + along * dx, flipper.z + along * dz, batRadius)
+        return
+      }
+      const normalSpeed = strikeSpeed + 0.8 * closing
       const tangentSpeed = (ball.vx * dx + ball.vz * dz) * 0.4
         + normalSpeed * (0.61 - 1.42 * along / batLength)
       ball.x = flipper.x + along * dx + (batRadius + ballRadius) * nx
@@ -351,14 +356,14 @@ export function createMatch(setup: MatchSetup = {}) {
     const timerRunning = multiballTicks > 0
     if (boss && boss.hp > 0) {
       approachTicks++
-      boss.advance(approachTicks * stepSeconds)
+      const escortsDue = boss.advance(approachTicks * stepSeconds)
       if (boss.approach >= 1) {
         gateHp = 0
         phase = 'lost'
         status = 'Siege Boss breached the Gate'
         return
       }
-      if (approachTicks % (4 / stepSeconds) === 0) wave.reinforce(escortTrio)
+      if (escortsDue) wave.reinforce(escortTrio)
     }
     wave.advance(stepSeconds)
     for (const enemy of wave.active) {
@@ -421,13 +426,8 @@ export function createMatch(setup: MatchSetup = {}) {
         moveBall(preview)
         if (preview.vz >= 0 || bumpers.some(bumper =>
           Math.hypot(preview.x - bumper.x, preview.z - bumper.z) <= ballRadius + bumper.radius)) break
-        // End at the first possible interception. Knockback can move a marching
-        // enemy away from its route, and the Siege Boss also travels sideways.
         const seconds = tick * stepSeconds
-        if (wave.active.some(enemy =>
-          Math.hypot(preview.x - enemy.x, preview.z - enemy.z - marchSpeed * seconds)
-          <= ballRadius + swarmerRadius + Math.hypot(enemy.vx, enemy.vz) * seconds)) break
-        if (boss && boss.hp > 0 && Math.hypot(preview.x - boss.x, preview.z - boss.z) <= ballRadius + bossRadius + seconds) break
+        if (wave.mayIntercept(preview, ballRadius, seconds, stepSeconds) || boss?.mayIntercept(preview, ballRadius, seconds)) break
         if (tick % 4 === 0) dots.push([preview.x, 0.075, preview.z])
       }
     }

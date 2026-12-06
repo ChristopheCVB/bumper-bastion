@@ -1,11 +1,13 @@
 import { expect, it } from 'vitest'
 import { createMatch } from '~/game/match'
+import { createReturnGuideFeed } from '../fixtures/flipper-feed'
 import bank from '../fixtures/flipper-bank.csv?raw'
 import early from '../fixtures/flipper-early.csv?raw'
 import late from '../fixtures/flipper-late.csv?raw'
 import middle from '../fixtures/flipper-middle.csv?raw'
 
-// Captured from the playable primitive table, before the fortress models.
+// Captured before adding fortress models, with the late shot re-recorded from
+// the unrendered Match after correcting the rising flipper’s contact.
 // Wave 1 uses a fixed roster and consumes no random rolls. Both sides produced
 // exact mirror traces, so the recordings use the left flipper's coordinates.
 const shots = [
@@ -20,7 +22,7 @@ for (const side of [-1, 1] as const) {
     const bankShot = shot === 'bank'
     const match = bankShot
       ? createMatch()
-      : createMatch({ balls: [{ x: side * 3.15, z: 5.165865, vx: -side * 0.36, vz: 0.191415 }] })
+      : createReturnGuideFeed(side)
     if (bankShot) match.flip(side, true)
     const releaseTick = bankShot ? 280 : pressTick + 12
     const frames = trace.trim().split('\n').slice(1)

@@ -55,7 +55,7 @@ it('a web silences only its target Cannon until a fresh Bumper impact restores a
   expect(match.wave.active.find(enemy => enemy.role === 'Web-Sapper')?.hp).toBeCloseTo(0.29)
 })
 
-it('dates the Spider attack even when a Bumper impact clears its web before the next frame', () => {
+it('dates the Web-Sapper attack even when a Bumper impact clears its web before the next frame', () => {
   const match = createMatch({
     balls: [{ x: 0, z: 2, vx: 0, vz: 0 }],
     arrivals: [{ x: 2.35, z: -4.304, role: 'Web-Sapper', target: 'East' }],
