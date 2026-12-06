@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { CanvasTexture, SRGBColorSpace } from 'three'
+import { loadFortressModel, type FortressModel } from '~/fortress/models'
 import { buildFortressTable } from '~/fortress/table'
 import { bumperCharge, fullUpgradeImpacts } from '~/game/cannons'
 import { ballRadius, batLength, batRadius, drainWidth, gateMaxHp, multiballDuration, type Match } from '~/game/match'
@@ -7,6 +8,8 @@ import { bossRadius } from '~/game/siege-boss'
 import { swarmerRadius } from '~/game/wave'
 
 const props = defineProps<{ game: Match, frame: number }>()
+const greenBlob = shallowRef<FortressModel>()
+onMounted(async () => { greenBlob.value = await loadFortressModel('greenBlob') })
 const fortress = shallowRef<Awaited<ReturnType<typeof buildFortressTable>>>()
 onMounted(async () => { fortress.value = await buildFortressTable() })
 onBeforeUnmount(() => fortress.value?.dispose())
@@ -182,28 +185,33 @@ onBeforeUnmount(() => faceplates.value.forEach(texture => texture.dispose()))
     </TresMesh>
   </TresGroup>
 
-  <TresGroup v-for="enemy in game.wave.active" :key="'enemy' + enemy.id" :position="[enemy.x, 0.2, enemy.z]">
-    <TresMesh v-if="enemy.role === 'Web-Sapper'" :position="[0, 0.11, 0]">
-      <TresOctahedronGeometry :args="[0.4]" />
-      <TresMeshStandardMaterial color="#d079f8" emissive="#9824bc" :emissive-intensity="0.5" />
-    </TresMesh>
-    <TresMesh v-else :scale="[0.84, 0.65, 1.05]">
-      <TresIcosahedronGeometry :args="[swarmerRadius, 0]" />
-      <TresMeshStandardMaterial :color="enemy.role === 'Shieldbearer' ? '#566d89' : enemy.hp < 1 ? '#ffa078' : '#c54946'" :roughness="0.5" />
-    </TresMesh>
-    <TresMesh v-if="enemy.armored" :position="[0, 0.13, 0.23]">
-      <TresBoxGeometry :args="[0.82, 0.52, 0.14]" />
-      <TresMeshStandardMaterial color="#319ee8" emissive="#1266bb" :emissive-intensity="0.55" />
-    </TresMesh>
-    <TresMesh v-for="side in [-1, 1]" :key="side" :position="[side * 0.21, -0.035, 0.05]" :rotation="[0, side * 0.35, 0]">
-      <TresBoxGeometry :args="[0.085, 0.10, 0.32]" />
-      <TresMeshStandardMaterial color="#8c3739" />
-    </TresMesh>
-    <TresMesh :position="[0, 0.07, 0.19]">
-      <TresBoxGeometry :args="[0.22, 0.08, 0.10]" />
-      <TresMeshBasicMaterial color="#ffd8b5" />
-    </TresMesh>
-  </TresGroup>
+  <template v-for="enemy in game.wave.active" :key="'enemy' + enemy.id">
+    <TresGroup v-if="enemy.role === 'Swarmer' && greenBlob" :position="[enemy.x, 0.025, enemy.z]">
+      <FortressSwarmer :model="greenBlob" :enemy-id="enemy.id" :elapsed="game.wave.elapsedSeconds" />
+    </TresGroup>
+    <TresGroup v-else :position="[enemy.x, 0.2, enemy.z]">
+      <TresMesh v-if="enemy.role === 'Web-Sapper'" :position="[0, 0.11, 0]">
+        <TresOctahedronGeometry :args="[0.4]" />
+        <TresMeshStandardMaterial color="#d079f8" emissive="#9824bc" :emissive-intensity="0.5" />
+      </TresMesh>
+      <TresMesh v-else :scale="[0.84, 0.65, 1.05]">
+        <TresIcosahedronGeometry :args="[swarmerRadius, 0]" />
+        <TresMeshStandardMaterial :color="enemy.role === 'Shieldbearer' ? '#566d89' : enemy.hp < 1 ? '#ffa078' : '#c54946'" :roughness="0.5" />
+      </TresMesh>
+      <TresMesh v-if="enemy.armored" :position="[0, 0.13, 0.23]">
+        <TresBoxGeometry :args="[0.82, 0.52, 0.14]" />
+        <TresMeshStandardMaterial color="#319ee8" emissive="#1266bb" :emissive-intensity="0.55" />
+      </TresMesh>
+      <TresMesh v-for="side in [-1, 1]" :key="side" :position="[side * 0.21, -0.035, 0.05]" :rotation="[0, side * 0.35, 0]">
+        <TresBoxGeometry :args="[0.085, 0.10, 0.32]" />
+        <TresMeshStandardMaterial color="#8c3739" />
+      </TresMesh>
+      <TresMesh :position="[0, 0.07, 0.19]">
+        <TresBoxGeometry :args="[0.22, 0.08, 0.10]" />
+        <TresMeshBasicMaterial color="#ffd8b5" />
+      </TresMesh>
+    </TresGroup>
+  </template>
 
   <TresMesh
     v-for="slug in game.slugs" :key="'slug' + slug.id" :position="[slug.x, 0.68 + slug.tier * 0.15, slug.z]"
