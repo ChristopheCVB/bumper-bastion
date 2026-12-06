@@ -28,6 +28,10 @@ The upgrade level of a **Bumper**. Tier 0 is the unarmed level and Tiers 1 throu
 
 The center opening at the bottom of the playfield through which a ball leaves play.
 
+**Flipper tip gap**
+
+The clear distance between the nearest edges of the two released flipper tips.
+
 **Kinetic hit**
 
 A collision between a **Live ball** and an enemy. Its strength depends on the ball’s closing speed and impact angle.
@@ -47,6 +51,10 @@ The table’s display of progress toward the next **Multiball**, filled by colle
 **Relaunch**
 
 The launch that returns one ball to play after the last **Live ball** leaves through the **Drain**.
+
+**Return guide**
+
+The lower-playfield guide that feeds a **Live ball** onto the rolling surface of a released flipper.
 
 **Scrap Shard**
 
