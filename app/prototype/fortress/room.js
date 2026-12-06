@@ -248,7 +248,11 @@ async function showBuild(mode, resetCamera = true) {
   role = undefined
   for (const d of displays) { scene.remove(d.slot); d.label.remove() }
   displays = []
+  const parts = selectedParts(mode)
+  const surface = parts.find(part => part.slot === 'Playfield')?.model
   const url = new URL(location.href)
+  if (surface) url.searchParams.set('surface', surface.id)
+  else url.searchParams.delete('surface')
   url.searchParams.delete('model')
   url.searchParams.set('view', mode)
   history.replaceState(null, '', url)
@@ -256,7 +260,6 @@ async function showBuild(mode, resetCamera = true) {
   el('assembly-note').textContent = mode === 'table'
     ? 'Swap individual parts around the Aligned playfield. The frame, Drain and rebound bands are custom geometry.'
     : 'One round base at every tier. Your choices mount the Tower Cannon at Tier 1, the Armored turret at Tier 2 and the Three-way Cannon at Tier 3.'
-  const parts = selectedParts(mode)
   el('saved').textContent = ''
   el('save-parts').disabled = true
   el('count').textContent = Object.keys(picks).length
@@ -264,7 +267,7 @@ async function showBuild(mode, resetCamera = true) {
   el('part-controls').replaceChildren(...parts.map(({ slot, candidates, model }) => {
     const field = document.createElement('label')
     const title = document.createElement('span')
-    title.textContent = slot
+    title.textContent = slot === 'Playfield' ? 'Playfield surface' : slot
     const select = document.createElement('select')
     select.name = slot
     for (const m of candidates) select.add(new Option(m.name, m.id))
@@ -290,7 +293,7 @@ async function showBuild(mode, resetCamera = true) {
       compositionMarkers.push({ label, markerPoint: marker.point })
     }
     if (resetCamera) frameModels()
-    status.textContent = mode === 'table' ? 'Aligned table · modular preview' : '4 tiers · shared rebound radius'
+    status.textContent = mode === 'table' ? 'Aligned table · ' + (surface?.name || 'Plain surface') : '4 tiers · shared rebound radius'
     el('save-parts').disabled = false
   } catch (error) {
     if (version === generation) status.textContent = 'Could not assemble the selected parts.'
@@ -298,8 +301,8 @@ async function showBuild(mode, resetCamera = true) {
   }
 }
 
-function openBuild(mode) {
-  assemblySelections = {}
+function openBuild(mode, surfaceId) {
+  assemblySelections = mode === 'table' && surfaceId ? { Playfield: surfaceId } : {}
   steep = mode === 'table'
   el('angle').setAttribute('aria-pressed', String(steep))
   showBuild(mode)
@@ -325,6 +328,7 @@ function choose(model) {
   role = model.role
   const url = new URL(location.href)
   url.searchParams.delete('view')
+  url.searchParams.delete('surface')
   url.searchParams.set('model', model.id)
   history.replaceState(null, '', url)
   if (changedRole || inspect) draw()
@@ -404,6 +408,6 @@ async function start() {
   }
   const requested = catalog.find(m => m.id === params.get('model') && roles.includes(m.role))
   if (requested) choose(requested)
-  else openBuild(params.get('view') === 'tiers' ? 'tiers' : 'table')
+  else openBuild(params.get('view') === 'tiers' ? 'tiers' : 'table', params.get('surface'))
 }
 start().catch(error => { status.textContent = error.message; console.error(error) })
