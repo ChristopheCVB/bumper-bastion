@@ -73,41 +73,17 @@ onBeforeUnmount(() => faceplates.value.forEach(texture => texture.dispose()))
     <TresMeshBasicMaterial :color="pip <= game.wave.resolved ? '#82ffda' : '#50615a'" />
   </TresMesh>
   <TresGroup v-for="bumper in game.bumpers" :key="bumper.name" :position="[bumper.x, 0, bumper.z]">
-    <TresMesh :position="[0, 0.10, 0]">
-      <TresCylinderGeometry :args="[bumper.radius + 0.12, bumper.radius + 0.14, 0.19, 24]" />
-      <TresMeshStandardMaterial color="#182522" :metalness="0.62" />
-    </TresMesh>
-    <TresMesh :position="[0, 0.28, 0]">
-      <TresCylinderGeometry :args="[bumper.radius, bumper.radius, 0.31, 24]" />
-      <TresMeshStandardMaterial color="#985e3d" emissive="#ef7d45" :emissive-intensity="0.08 + bumper.pulse * 0.8" :metalness="0.5" :roughness="0.35" />
-    </TresMesh>
-    <TresMesh
-      v-for="tooth in (bumper.name === 'Crown' ? 5 : 0)" :key="tooth"
-      :position="[Math.sin(tooth * Math.PI * 2 / 5) * 0.31, 0.62, Math.cos(tooth * Math.PI * 2 / 5) * 0.31]"
-    >
-      <TresConeGeometry :args="[0.11, 0.24, 4]" />
-      <TresMeshStandardMaterial color="#f4cc88" :metalness="0.35" />
-    </TresMesh>
-    <TresMesh :position="[0, 0.48, 0]">
-      <TresCylinderGeometry :args="[bumper.radius * 0.54, bumper.radius * 0.60, 0.16, 12]" />
-      <TresMeshStandardMaterial color="#d3a376" :metalness="0.45" :roughness="0.35" />
-    </TresMesh>
-    <TresGroup v-if="bumper.tier" :position="[0, 0.61, 0]" :rotation="[0, bumper.yaw, 0]">
-      <TresMesh :position="[0, 0, 0.37]">
-        <TresBoxGeometry :args="[0.19, 0.17, 0.69]" />
-        <TresMeshStandardMaterial color="#ffca8c" :metalness="0.45" :roughness="0.32" />
-      </TresMesh>
-    </TresGroup>
+    <FortressBumper :bumper="bumper" :frame="frame" :paused="game.phase === 'intermission'" />
     <TresGroup v-if="bumper.jammed || game.wave.active.some(enemy => enemy.target === bumper.name)">
       <TresMesh :position="[0, 0.22, 0]" :rotation="[-Math.PI / 2, 0, 0]">
         <TresRingGeometry :args="[bumper.radius + 0.24, bumper.radius + 0.37, 32]" />
         <TresMeshBasicMaterial :color="bumper.jammed ? '#e99eff' : '#be80ed'" />
       </TresMesh>
-      <TresMesh v-if="bumper.jammed" :position="[0, 0.84, 0]" :rotation="[-Math.PI / 2, 0, 0]">
+      <TresMesh v-if="bumper.jammed" :position="[0, 0.63 + bumper.radius * bumper.tier * 0.50, 0]" :rotation="[-Math.PI / 2, 0, 0]">
         <TresRingGeometry :args="[bumper.radius * 0.51, bumper.radius * 0.61, 6]" />
         <TresMeshBasicMaterial color="#f0acff" />
       </TresMesh>
-      <TresMesh v-for="angle in (bumper.jammed ? [0, 1.05, 2.1] : [])" :key="angle" :position="[0, 0.83, 0]" :rotation="[0, angle, 0]">
+      <TresMesh v-for="angle in (bumper.jammed ? [0, 1.05, 2.1] : [])" :key="angle" :position="[0, 0.62 + bumper.radius * bumper.tier * 0.50, 0]" :rotation="[0, angle, 0]">
         <TresBoxGeometry :args="[bumper.radius * 2.2, 0.05, 0.07]" />
         <TresMeshBasicMaterial color="#f0acff" />
       </TresMesh>
@@ -116,7 +92,7 @@ onBeforeUnmount(() => faceplates.value.forEach(texture => texture.dispose()))
       <TresRingGeometry :args="[bumper.radius + 0.17, bumper.radius + 0.28, 40]" />
       <TresMeshBasicMaterial color="#83ffe0" />
     </TresMesh>
-    <TresMesh v-if="faceplates.length" :position="[0, 0.56, bumper.radius * 0.72]" :rotation="[-0.96, 0, 0]">
+    <TresMesh v-if="faceplates.length" :position="[0, 0.35, bumper.radius * 0.98]" :rotation="[-0.96, 0, 0]">
       <TresPlaneGeometry :args="[bumper.radius * 1.9, bumper.radius * 0.69]" />
       <TresMeshBasicMaterial :map="faceplates[Math.min(fullUpgradeImpacts, bumper.impacts)]" />
     </TresMesh>
@@ -241,7 +217,7 @@ onBeforeUnmount(() => faceplates.value.forEach(texture => texture.dispose()))
   </template>
 
   <TresMesh
-    v-for="slug in game.slugs" :key="'slug' + slug.id" :position="[slug.x, 0.31, slug.z]"
+    v-for="slug in game.slugs" :key="'slug' + slug.id" :position="[slug.x, 0.68 + slug.tier * 0.15, slug.z]"
     :rotation="[0, Math.atan2(slug.vx, slug.vz), 0]"
   >
     <TresBoxGeometry :args="[0.11, 0.10, 0.34]" />
