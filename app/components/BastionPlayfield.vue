@@ -8,6 +8,8 @@ import { bossRadius } from '~/game/siege-boss'
 import { swarmerRadius } from '~/game/wave'
 
 const props = defineProps<{ game: Match, frame: number }>()
+const yeti = shallowRef<FortressModel>()
+onMounted(async () => { yeti.value = await loadFortressModel('yeti') })
 const spider = shallowRef<FortressModel>()
 onMounted(async () => { spider.value = await loadFortressModel('spider') })
 const orc = shallowRef<FortressModel>()
@@ -167,25 +169,10 @@ onBeforeUnmount(() => faceplates.value.forEach(texture => texture.dispose()))
   </TresMesh>
 
   <TresGroup v-if="game.boss && game.boss.hp > 0" :position="[game.boss.x, 0, game.boss.z]">
-    <TresMesh :position="[0, 0.21, 0]">
-      <TresCylinderGeometry :args="[bossRadius, bossRadius, 0.36, 16]" />
-      <TresMeshStandardMaterial color="#423533" :metalness="0.55" :roughness="0.38" />
-    </TresMesh>
-    <TresMesh :position="[0, 0.46, 0]">
-      <TresCylinderGeometry :args="[0.64, bossRadius, 0.29, 8]" />
-      <TresMeshStandardMaterial color="#a65436" emissive="#ffc37d" :emissive-intensity="game.boss.flash" />
-    </TresMesh>
-    <TresMesh v-for="i in 8" :key="i" :position="[0.6 * Math.sin(i * Math.PI / 4), 0.66, 0.6 * Math.cos(i * Math.PI / 4)]" :rotation="[0, i * Math.PI / 4, 0]">
-      <TresBoxGeometry :args="[0.24, 0.28, 0.18]" />
-      <TresMeshStandardMaterial color="#e2bc8e" :metalness="0.35" />
-    </TresMesh>
-    <TresMesh :position="[0, 0.72, 0]">
-      <TresOctahedronGeometry :args="[0.38]" />
-      <TresMeshStandardMaterial color="#ff8567" emissive="#e34827" :emissive-intensity="0.55 + game.boss.flash" />
-    </TresMesh>
-    <TresMesh :position="[0, 0.09, 0]" :rotation="[-Math.PI / 2, 0, 0]">
-      <TresRingGeometry :args="[bossRadius + 0.035, bossRadius + 0.085, 32]" />
-      <TresMeshBasicMaterial :color="game.boss.flash > 0 ? '#fff1aa' : '#dc815e'" />
+    <FortressSiegeBoss v-if="yeti" :model="yeti" :elapsed="game.wave.elapsedSeconds" :flash="game.boss.flash" />
+    <TresMesh :position="[0, 0.055, 0]" :rotation="[-Math.PI / 2, 0, 0]">
+      <TresRingGeometry :args="[bossRadius - 0.065, bossRadius, 48]" />
+      <TresMeshBasicMaterial :color="game.boss.flash > 0 ? '#fff1aa' : '#783d2b'" />
     </TresMesh>
   </TresGroup>
 
