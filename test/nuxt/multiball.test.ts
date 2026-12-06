@@ -123,7 +123,7 @@ it('activates Multiball in the opening wave using flipper shots', () => {
 })
 
 it('can clear the opening wave with the Gate intact before activating Multiball', () => {
-  const { match } = playOpeningShots(2)
+  const { match } = playOpeningShots(24)
   expect(match.wave.resolved).toBe(24)
   expect(match.gateHp).toBeGreaterThan(0)
   expect(match.multiballSeconds).toBe(0)

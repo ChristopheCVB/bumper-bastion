@@ -30,7 +30,7 @@ it('a fast skim knocks the surviving Swarmer aside and slightly deflects the bal
 it.each([-1, 1] as const)('a center shot from side %i crushes marching Swarmers and reaches the Crown', (side) => {
   const match = createMatch()
   match.flip(side, true)
-  for (let i = 0; i < 480; i++) match.advance()
+  for (let i = 0; i < 486; i++) match.advance()
   match.flip(side, false)
   for (let i = 0; i < 180 && match.status !== 'Crown rebound'; i++) match.advance()
   expect(match.status).toBe('Crown rebound')

@@ -40,8 +40,8 @@ it.each([
 })
 
 it.each([
-  { group: 3, side: -1, releaseTick: 905, result: 'Shieldbearer crushed' },
-  { group: 7, side: 1, releaseTick: 4145, result: 'Rear hit broke armor' },
+  { group: 3, side: -1, releaseTick: 1026, result: 'Shieldbearer crushed' },
+  { group: 7, side: 1, releaseTick: 4185, result: 'Rear hit broke armor' },
 ] as const)('can bank a cradled ball into the rear of the Wave 2 group $group Shieldbearer', ({ side, releaseTick, result }) => {
   const match = createMatch({ waves: [[{ x: 2, z: 6.9 }], mixedFormation(2, () => 0.25)] })
   match.flip(side, true)

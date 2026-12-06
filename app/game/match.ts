@@ -1,7 +1,7 @@
 import { createCannons, makeBumper, type Bumper } from './cannons'
 import { mixedFormation } from './formations'
 import { createScrap, meterCapacity } from './scrap'
-import { createSiegeBoss, escortTrio } from './siege-boss'
+import { bossRadius, createSiegeBoss, escortTrio } from './siege-boss'
 import { createWave, marchSpeed, swarmerRadius, type Arrival, type Enemy } from './wave'
 
 export const multiballDuration = 10
@@ -14,7 +14,7 @@ export const batLength = 1.94
 const restAngle = -28 * Math.PI / 180
 const heelX = 0.92 / 2 + batRadius + batLength * Math.cos(restAngle)
 const heelZ = 6.03
-const raisedAngle = 0.83
+const raisedAngle = 24 * Math.PI / 180
 // Only the component along the 6.5-degree deck accelerates the ball.
 const downhillAcceleration = 75 * Math.sin(6.5 * Math.PI / 180)
 export const drainWidth = 1.70
@@ -48,9 +48,10 @@ function moveFlipper(flipper: Flipper) {
   if (flipper.down) flipper.held += stepSeconds
   const previous = flipper.angle
   const target = flipper.down ? raisedAngle : restAngle
-  const travel = (flipper.down ? 34 : 24) * stepSeconds
-  flipper.angle += Math.max(-travel, Math.min(travel, target - previous))
-  return flipper.angle > previous
+  const travel = flipper.down ? (raisedAngle - restAngle) / 12 : 24 * stepSeconds
+  const remaining = target - previous
+  flipper.angle = Math.abs(remaining) <= travel + 1e-12 ? target : previous + Math.sign(remaining) * travel
+  return (flipper.angle - previous) / stepSeconds
 }
 
 function shoot(ball: Trajectory, side: Side, angle: number, speed: number) {
@@ -290,7 +291,7 @@ export function createMatch(setup: MatchSetup = {}) {
     status = brokeArmor ? 'Rear hit broke armor' : 'Glancing hit'
   }
 
-  function hitFlipper(ball: Ball, flipper: Flipper, rising: boolean) {
+  function hitFlipper(ball: Ball, flipper: Flipper, angularSpeed: number) {
     const dx = -flipper.side * Math.cos(flipper.angle)
     const dz = -Math.sin(flipper.angle)
     const x = ball.x - flipper.x
@@ -298,19 +299,36 @@ export function createMatch(setup: MatchSetup = {}) {
     const along = Math.max(0, Math.min(batLength, x * dx + z * dz))
     if (Math.hypot(x - along * dx, z - along * dz) > ballRadius + batRadius) return
     ball.bounces = 0
-    if (!flipper.down) {
-      reboundFromSurface(ball, flipper.x + along * dx, flipper.z + along * dz, batRadius)
+    if (angularSpeed > 0) {
+      // Work in the moving face's frame. The tip travels faster and carries the
+      // ball farther around the stroke than a contact nearer the heel.
+      const nx = flipper.side * Math.sin(flipper.angle)
+      const nz = -Math.cos(flipper.angle)
+      const surfaceSpeed = Math.min(20, along * angularSpeed)
+      const closing = surfaceSpeed - (ball.vx * nx + ball.vz * nz)
+      if (closing <= 0 || x * nx + z * nz <= 0) return
+      const normalSpeed = surfaceSpeed + 0.8 * closing
+      const tangentSpeed = (ball.vx * dx + ball.vz * dz) * 0.4
+        + normalSpeed * (0.61 - 1.42 * along / batLength)
+      ball.x = flipper.x + along * dx + (batRadius + ballRadius) * nx
+      ball.z = flipper.z + along * dz + (batRadius + ballRadius) * nz
+      ball.vx = normalSpeed * nx + tangentSpeed * dx
+      ball.vz = normalSpeed * nz + tangentSpeed * dz
+      status = 'Tap shot'
       return
     }
-    if (ball.vz <= 0) return
-    if (flipper.down && flipper.held >= 0.15 && ball.vz < 13 && !balls.some(other => other.cradle === flipper.side)) {
-      Object.assign(ball, { x: flipper.side * 1.83, z: 5.05, vx: 0, vz: 0, cradle: flipper.side, cradleTime: 0 })
+    if (flipper.down && flipper.held >= 0.15 && ball.vz > 0 && ball.vz < 13
+      && !balls.some(other => other.cradle === flipper.side)) {
+      // The cradle rests against both the Return guide and the raised bat.
+      const reach = batRadius + ballRadius
+      const pocket = reach * Math.tan((raisedAngle - restAngle) / 2)
+      ball.x = flipper.x + pocket * dx + reach * flipper.side * Math.sin(flipper.angle)
+      ball.z = flipper.z + pocket * dz - reach * Math.cos(flipper.angle)
+      Object.assign(ball, { vx: 0, vz: 0, cradle: flipper.side, cradleTime: 0 })
       status = 'Cradled'
       return
     }
-    shoot(ball, flipper.side, 0.08 + along / batLength * 0.96, rising ? 26 : 9)
-    ball.z -= 0.12
-    if (rising) status = 'Tap shot'
+    reboundFromSurface(ball, flipper.x + along * dx, flipper.z + along * dz, batRadius)
   }
 
   function advance() {
@@ -319,7 +337,7 @@ export function createMatch(setup: MatchSetup = {}) {
       hitStopTicks--
       return
     }
-    const rising = flippers.map(moveFlipper)
+    const angularSpeeds = flippers.map(moveFlipper)
     if (phase === 'relaunch') {
       relaunchTicks--
       if (relaunchTicks === 0) feed(relaunchSide)
@@ -360,7 +378,7 @@ export function createMatch(setup: MatchSetup = {}) {
       }
       for (let i = wave.active.length - 1; i >= 0; i--) hitEnemy(ball, wave.active[i]!)
       for (const bumper of bumpers) hitBumper(ball, bumper)
-      flippers.forEach((flipper, i) => hitFlipper(ball, flipper, rising[i]!))
+      flippers.forEach((flipper, i) => hitFlipper(ball, flipper, angularSpeeds[i]!))
     }
     cannons.advance(bumpers)
     for (let i = balls.length - 1; i >= 0; i--) {
@@ -396,7 +414,15 @@ export function createMatch(setup: MatchSetup = {}) {
       shootFromCradle(preview, ball.cradle)
       for (let tick = 1; tick <= 168; tick++) {
         moveBall(preview)
-        if (preview.vz >= 0) break
+        if (preview.vz >= 0 || bumpers.some(bumper =>
+          Math.hypot(preview.x - bumper.x, preview.z - bumper.z) <= ballRadius + bumper.radius)) break
+        // End at the first possible interception. Knockback can move a marching
+        // enemy away from its route, and the Siege Boss also travels sideways.
+        const seconds = tick * stepSeconds
+        if (wave.active.some(enemy =>
+          Math.hypot(preview.x - enemy.x, preview.z - enemy.z - marchSpeed * seconds)
+          <= ballRadius + swarmerRadius + Math.hypot(enemy.vx, enemy.vz) * seconds)) break
+        if (boss && boss.hp > 0 && Math.hypot(preview.x - boss.x, preview.z - boss.z) <= ballRadius + bossRadius + seconds) break
         if (tick % 4 === 0) dots.push([preview.x, 0.075, preview.z])
       }
     }
