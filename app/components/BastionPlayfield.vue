@@ -8,6 +8,8 @@ import { bossRadius } from '~/game/siege-boss'
 import { swarmerRadius } from '~/game/wave'
 
 const props = defineProps<{ game: Match, frame: number }>()
+const spider = shallowRef<FortressModel>()
+onMounted(async () => { spider.value = await loadFortressModel('spider') })
 const orc = shallowRef<FortressModel>()
 onMounted(async () => { orc.value = await loadFortressModel('orc') })
 const greenBlob = shallowRef<FortressModel>()
@@ -191,6 +193,12 @@ onBeforeUnmount(() => faceplates.value.forEach(texture => texture.dispose()))
   <template v-for="enemy in game.wave.active" :key="'enemy' + enemy.id">
     <TresGroup v-if="enemy.role === 'Swarmer' && greenBlob" :position="[enemy.x, 0.025, enemy.z]">
       <FortressSwarmer :model="greenBlob" :enemy-id="enemy.id" :elapsed="game.wave.elapsedSeconds" />
+    </TresGroup>
+    <TresGroup v-else-if="enemy.role === 'Web-Sapper' && spider" :position="[enemy.x, 0.035, enemy.z]">
+      <FortressWebSapper
+        :model="spider" :enemy="enemy" :elapsed="game.wave.elapsedSeconds"
+        :target="game.bumpers.find(bumper => bumper.name === enemy.target)"
+      />
     </TresGroup>
     <TresGroup v-else-if="enemy.role !== 'Shieldbearer' || !orc" :position="[enemy.x, 0.2, enemy.z]">
       <TresMesh v-if="enemy.role === 'Web-Sapper'" :position="[0, 0.11, 0]">

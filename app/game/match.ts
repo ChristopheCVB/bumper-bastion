@@ -2,7 +2,7 @@ import { createCannons, makeBumper, type Bumper } from './cannons'
 import { mixedFormation } from './formations'
 import { createScrap, meterCapacity } from './scrap'
 import { bossRadius, createSiegeBoss, escortTrio } from './siege-boss'
-import { createWave, marchSpeed, swarmerRadius, type Arrival, type Enemy } from './wave'
+import { createWave, marchSpeed, swarmerRadius, webCastRange, type Arrival, type Enemy } from './wave'
 
 export const multiballDuration = 10
 export const gateMaxHp = 6
@@ -364,9 +364,10 @@ export function createMatch(setup: MatchSetup = {}) {
     for (const enemy of wave.active) {
       if (!enemy.target) continue
       const bumper = bumpers.find(b => b.name === enemy.target)!
-      if (Math.hypot(enemy.x - bumper.x, enemy.z - bumper.z) <= 1.2) {
+      if (Math.hypot(enemy.x - bumper.x, enemy.z - bumper.z) <= webCastRange) {
         bumper.jammed = true
         enemy.target = undefined
+        enemy.webCastAt = wave.elapsedSeconds
       }
     }
     for (const ball of balls) {

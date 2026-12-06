@@ -1,10 +1,11 @@
 export const gateZ = 6.9
 export const marchSpeed = 0.6
 export const swarmerRadius = 0.31
+export const webCastRange = 1.2
 type EnemyRole = 'Swarmer' | 'Web-Sapper' | 'Shieldbearer'
 type CannonLane = 'West' | 'East'
 export type Arrival = { x: number, z: number, arrives?: number, role?: EnemyRole, target?: CannonLane }
-export type Enemy = { id: number, x: number, z: number, hp: number, vx: number, vz: number, role: EnemyRole, armored: boolean, target?: CannonLane }
+export type Enemy = { id: number, x: number, z: number, hp: number, vx: number, vz: number, role: EnemyRole, armored: boolean, target?: CannonLane, webCastAt?: number }
 
 const openingRoutes = [
   { x: 0, z: -3.3 }, { x: 0, z: -4.1 }, { x: 0, z: -4.9 },
