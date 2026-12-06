@@ -1,11 +1,15 @@
 <script setup lang="ts">
 import { CanvasTexture, SRGBColorSpace } from 'three'
+import { buildFortressTable } from '~/fortress/table'
 import { bumperCharge, fullUpgradeImpacts } from '~/game/cannons'
-import { ballRadius, batLength, batRadius, drainWidth, gateMaxHp, lowerRails, multiballDuration, railRadius, type Match } from '~/game/match'
+import { ballRadius, batLength, batRadius, drainWidth, gateMaxHp, multiballDuration, type Match } from '~/game/match'
 import { bossRadius } from '~/game/siege-boss'
 import { swarmerRadius } from '~/game/wave'
 
 const props = defineProps<{ game: Match, frame: number }>()
+const fortress = shallowRef<Awaited<ReturnType<typeof buildFortressTable>>>()
+onMounted(async () => { fortress.value = await buildFortressTable() })
+onBeforeUnmount(() => fortress.value?.dispose())
 const aimDots = computed(() => {
   // The match runs outside Vue. Sample its guide once for each rendered frame.
   void props.frame
@@ -53,29 +57,8 @@ onBeforeUnmount(() => faceplates.value.forEach(texture => texture.dispose()))
     <TresBoxGeometry :args="[7.54, 0.24, 15.55]" />
     <TresMeshStandardMaterial color="#174942" :roughness="0.8" />
   </TresMesh>
-  <TresMesh :position="[0, 0.033, 0.3]">
-    <TresBoxGeometry :args="[2.7, 0.015, 12.35]" />
-    <TresMeshStandardMaterial color="#1b534b" :roughness="0.88" />
-  </TresMesh>
-  <TresMesh v-for="x in [-2.42, -1.18, 1.18, 2.42]" :key="x" :position="[x, 0.035, -0.25]">
-    <TresBoxGeometry :args="[0.025, 0.012, 13.6]" />
-    <TresMeshStandardMaterial color="#3f7f71" />
-  </TresMesh>
+  <primitive v-if="fortress" :object="fortress.frame" />
 
-  <TresGroup v-for="side in [-1, 1]" :key="side" :position="[side * 3.75, 0.18, -0.14]">
-    <TresMesh>
-      <TresBoxGeometry :args="[0.20, 0.55, 15.5]" />
-      <TresMeshStandardMaterial color="#2a3023" :metalness="0.75" :roughness="0.38" />
-    </TresMesh>
-    <TresMesh :position="[0, 0.29, 0]">
-      <TresBoxGeometry :args="[0.06, 0.035, 15.42]" />
-      <TresMeshStandardMaterial color="#96704a" :metalness="0.61" :roughness="0.39" />
-    </TresMesh>
-    <TresMesh v-for="z in [-6.5, -5.9, -5.3, 5.3, 5.9, 6.5]" :key="z" :position="[side * -0.08, 0.26, z]">
-      <TresBoxGeometry :args="[0.12, 0.08, 0.3]" />
-      <TresMeshBasicMaterial :color="side === -1 ? '#6fe9d4' : '#f6b575'" />
-    </TresMesh>
-  </TresGroup>
   <TresMesh :position="[3.78, 0.48, 1.4 - (game.wave.total + 1) * pipSpacing / 2]">
     <TresBoxGeometry :args="[0.34, 0.06, game.wave.total * pipSpacing + 0.10]" />
     <TresMeshBasicMaterial color="#182522" />
@@ -84,11 +67,6 @@ onBeforeUnmount(() => faceplates.value.forEach(texture => texture.dispose()))
     <TresBoxGeometry :args="[0.26, 0.035, pipSpacing * 0.68]" />
     <TresMeshBasicMaterial :color="pip <= game.wave.resolved ? '#82ffda' : '#50615a'" />
   </TresMesh>
-  <TresMesh :position="[0, 0.14, -7.76]">
-    <TresBoxGeometry :args="[7.7, 0.53, 0.22]" />
-    <TresMeshStandardMaterial color="#6b563b" :metalness="0.72" :roughness="0.42" />
-  </TresMesh>
-
   <TresGroup v-for="bumper in game.bumpers" :key="bumper.name" :position="[bumper.x, 0, bumper.z]">
     <TresMesh :position="[0, 0.10, 0]">
       <TresCylinderGeometry :args="[bumper.radius + 0.12, bumper.radius + 0.14, 0.19, 24]" />
@@ -146,16 +124,6 @@ onBeforeUnmount(() => faceplates.value.forEach(texture => texture.dispose()))
     </TresMesh>
   </TresGroup>
 
-  <TresGroup v-for="(rail, index) in lowerRails" :key="'bank' + index" :position="[rail.x, 0.16, rail.z]" :rotation="[0, Math.atan2(rail.dx, rail.dz), 0]">
-    <TresMesh :position="[0, 0, rail.length / 2]">
-      <TresBoxGeometry :args="[railRadius * 2, 0.30, rail.length]" />
-      <TresMeshStandardMaterial color="#977148" :metalness="0.62" :roughness="0.35" />
-    </TresMesh>
-    <TresMesh :position="[0, 0, rail.length]">
-      <TresCylinderGeometry :args="[railRadius, railRadius, 0.30, 16]" />
-      <TresMeshStandardMaterial color="#977148" :metalness="0.62" :roughness="0.35" />
-    </TresMesh>
-  </TresGroup>
   <TresMesh :position="[0, 0.047, 7.30]">
     <TresBoxGeometry :args="[drainWidth, 0.03, 0.78]" />
     <TresMeshBasicMaterial color="#0b1210" />
@@ -169,9 +137,9 @@ onBeforeUnmount(() => faceplates.value.forEach(texture => texture.dispose()))
       />
     </TresMesh>
   </TresGroup>
-  <TresGroup :position="[0, 0, 8.13]">
+  <TresGroup :position="[0, -0.31, 8.91]">
     <TresMesh :position="[0, 0.19, 0]">
-      <TresBoxGeometry :args="[5.2, 0.4, 0.74]" />
+      <TresBoxGeometry :args="[5.2, 0.4, 0.66]" />
       <TresMeshStandardMaterial color="#644e38" :metalness="0.6" />
     </TresMesh>
     <TresMesh v-for="pip in gateMaxHp" :key="pip" :position="[pip * 0.34 - 2.64, 0.41, 0]">
@@ -198,15 +166,16 @@ onBeforeUnmount(() => faceplates.value.forEach(texture => texture.dispose()))
       </TresMesh>
     </TresGroup>
   </TresGroup>
-  <TresGroup v-for="flipper in game.flippers" :key="flipper.side" :position="[flipper.x, 0.20, flipper.z]" :rotation="[0, -flipper.side * flipper.angle, 0]">
-    <TresMesh :position="[-flipper.side * batLength / 2, 0, 0]">
-      <TresBoxGeometry :args="[batLength, 0.26, batRadius * 2]" />
-      <TresMeshStandardMaterial :color="flipper.side === -1 ? '#6cf3d9' : '#ffc47a'" :metalness="0.38" :roughness="0.4" />
+  <TresGroup
+    v-for="(flipper, index) in game.flippers" :key="flipper.side"
+    :position="[flipper.x, 0.07, flipper.z]" :rotation="[0, -flipper.side * flipper.angle, 0]"
+    :scale="[-flipper.side, 1, 1]"
+  >
+    <TresMesh :position="[batLength / 2, 0.115, 0]" :rotation="[0, 0, Math.PI / 2]" :scale="[0.54, 1, 1]">
+      <TresCapsuleGeometry :args="[batRadius, batLength, 6, 24]" />
+      <TresMeshStandardMaterial color="#383e39" :roughness="0.84" />
     </TresMesh>
-    <TresMesh v-for="x in [0, -flipper.side * batLength]" :key="x" :position="[x, 0, 0]">
-      <TresCylinderGeometry :args="[batRadius, batRadius, 0.26, 16]" />
-      <TresMeshStandardMaterial :color="flipper.side === -1 ? '#6cf3d9' : '#ffc47a'" :metalness="0.38" :roughness="0.4" />
-    </TresMesh>
+    <primitive v-if="fortress" :object="fortress.paddles[index]!" />
   </TresGroup>
 
   <TresMesh v-for="(dot, index) in aimDots" :key="index" :position="dot">

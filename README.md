@@ -44,3 +44,7 @@ Open [http://localhost:3000](http://localhost:3000) to see the Bumper Bastion st
 Dependabot checks npm dependencies, Docker base images, and GitHub Actions weekly and groups minor and patch updates by ecosystem.
 
 When a Dependabot PR changes the Node.js version in `Dockerfile`, including a patch update, update `engines.node` in `package.json` in the same PR. The Docker build in CI checks that the image's Node.js version matches the manifest pin. Run `docker build --tag bumper-bastion .` to check the update locally.
+
+## Model credits
+
+The [fortress model credits](public/models/CREDITS.md) list each reviewed file, creator source, adaptation, and CC0 notice.
