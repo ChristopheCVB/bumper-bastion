@@ -2,27 +2,45 @@ import { createCannons, makeBumper, type Bumper } from './cannons'
 import { mixedFormation } from './formations'
 import { createScrap, meterCapacity } from './scrap'
 import { createSiegeBoss, escortTrio } from './siege-boss'
-import { createWave, marchSpeed, swarmerRadius, type Arrival, type Enemy } from './wave'
+import { createWave, marchSpeed, swarmerRadius, webCastRange, type Arrival, type Enemy } from './wave'
 
 export const multiballDuration = 10
 export const gateMaxHp = 6
 export const stepSeconds = 1 / 240
 export const table = { halfWidth: 3.65, top: -7.7, bottom: 7.45 }
-// Banks slope at 45 degrees from the side walls into the center Drain.
-export const bankStartZ = 4.65
 export const ballRadius = 0.23
 export const batRadius = 0.14
 export const batLength = 1.94
-const restAngle = -0.31
-const raisedAngle = 0.83
-const gravity = 8.5
+const restAngle = -28 * Math.PI / 180
+const heelX = 0.92 / 2 + batRadius + batLength * Math.cos(restAngle)
+const heelZ = 6.03
+const raisedAngle = 24 * Math.PI / 180
+// Only the component along the 6.5-degree deck accelerates the ball.
+const downhillAcceleration = 75 * Math.sin(6.5 * Math.PI / 180)
+export const drainWidth = 1.70
+export const railRadius = batRadius
+
+function bankSegment(x: number, z: number, endX: number, endZ: number) {
+  const length = Math.hypot(endX - x, endZ - z)
+  return { x, z, endX, endZ, length, dx: (endX - x) / length, dz: (endZ - z) / length }
+}
+
+// The guide and the released bat share a tangent and radius at the heel.
+// Behind the pivot a second rail runs down to the separate Drain.
+export const lowerRails = ([-1, 1] as const).flatMap((side) => {
+  const wallZ = heelZ + (table.halfWidth - heelX) * Math.tan(restAngle)
+  return [
+    bankSegment(side * table.halfWidth, wallZ, side * heelX, heelZ),
+    bankSegment(side * heelX, heelZ, side * (drainWidth / 2 + railRadius), table.bottom),
+  ]
+})
 
 export type Side = -1 | 1
 export type Trajectory = { x: number, z: number, vx: number, vz: number }
 export type Ball = Trajectory & { id: number, cradle: Side | null, cradleTime: number, enemyContacts: Set<number>, bumperContacts: Set<Bumper>, bounces: number }
 
 function makeFlipper(side: Side) {
-  return { side, x: side * 2.45, z: 6.03, angle: restAngle, held: 0, down: false }
+  return { side, x: side * heelX, z: heelZ, angle: restAngle, held: 0, down: false }
 }
 type Flipper = ReturnType<typeof makeFlipper>
 
@@ -30,9 +48,10 @@ function moveFlipper(flipper: Flipper) {
   if (flipper.down) flipper.held += stepSeconds
   const previous = flipper.angle
   const target = flipper.down ? raisedAngle : restAngle
-  const travel = (flipper.down ? 34 : 24) * stepSeconds
-  flipper.angle += Math.max(-travel, Math.min(travel, target - previous))
-  return flipper.angle > previous
+  const travel = flipper.down ? (raisedAngle - restAngle) / 12 : 24 * stepSeconds
+  const remaining = target - previous
+  flipper.angle = Math.abs(remaining) <= travel + 1e-12 ? target : previous + Math.sign(remaining) * travel
+  return (flipper.angle - previous) / stepSeconds
 }
 
 function shoot(ball: Trajectory, side: Side, angle: number, speed: number) {
@@ -46,8 +65,26 @@ function shootFromCradle(ball: Ball, side: Side) {
   shoot(ball, side, angle, 22)
 }
 
+function reboundFromSurface(ball: Trajectory, contactX: number, contactZ: number, radius: number) {
+  const x = ball.x - contactX
+  const z = ball.z - contactZ
+  const distance = Math.hypot(x, z)
+  const reach = radius + ballRadius
+  if (distance >= reach || distance === 0) return
+  const nx = x / distance
+  const nz = z / distance
+  ball.x = contactX + reach * nx
+  ball.z = contactZ + reach * nz
+  const closing = -(ball.vx * nx + ball.vz * nz)
+  if (closing <= 0) return
+  // Settle gentle contacts so gravity can roll the ball down the face.
+  const restitution = closing < 1 ? 0 : 0.8
+  ball.vx += (1 + restitution) * closing * nx
+  ball.vz += (1 + restitution) * closing * nz
+}
+
 function moveBall(ball: Trajectory) {
-  ball.vz += gravity * stepSeconds
+  ball.vz += downhillAcceleration * stepSeconds
   const speed = Math.hypot(ball.vx, ball.vz)
   if (speed > 29) {
     ball.vx *= 29 / speed
@@ -60,19 +97,10 @@ function moveBall(ball: Trajectory) {
     ball.x = Math.sign(ball.x) * wall
     ball.vx = -Math.sign(ball.x) * Math.abs(ball.vx) * 0.94
   }
-  if (ball.z >= bankStartZ - ballRadius) {
-    const side = Math.sign(ball.x)
-    const clearance = (table.halfWidth + bankStartZ - Math.abs(ball.x) - ball.z) / Math.SQRT2
-    if (clearance < ballRadius && Math.abs(ball.x) > 0.8) {
-      const correction = (ballRadius - clearance) / Math.SQRT2
-      ball.x -= side * correction
-      ball.z -= correction
-      const closing = (side * ball.vx + ball.vz) / Math.SQRT2
-      if (closing > 0) {
-        ball.vx -= side * 1.8 * closing / Math.SQRT2
-        ball.vz -= 1.8 * closing / Math.SQRT2
-      }
-    }
+  for (const rail of lowerRails) {
+    if (ball.z < rail.z - railRadius - ballRadius) continue
+    const along = Math.max(0, Math.min(rail.length, (ball.x - rail.x) * rail.dx + (ball.z - rail.z) * rail.dz))
+    reboundFromSurface(ball, rail.x + along * rail.dx, rail.z + along * rail.dz, railRadius)
   }
   if (ball.z < table.top + ballRadius) {
     ball.z = table.top + ballRadius
@@ -92,6 +120,7 @@ export type MatchSetup = {
 }
 
 export function createMatch(setup: MatchSetup = {}) {
+  const armorBreakListeners = new Set<(enemy: Readonly<Enemy>) => void>()
   const capacity = setup.capacity ?? meterCapacity
   const scrap = createScrap(capacity)
   const arrivals = setup.arrivals ?? setup.swarmers
@@ -247,6 +276,9 @@ export function createMatch(setup: MatchSetup = {}) {
     }
     const brokeArmor = enemy.armored
     enemy.armored = false
+    if (brokeArmor) {
+      for (const listener of armorBreakListeners) listener(enemy)
+    }
     if (wave.damage(enemy, closing / 12)) {
       ball.vx *= 0.95
       ball.vz *= 0.95
@@ -263,8 +295,7 @@ export function createMatch(setup: MatchSetup = {}) {
     status = brokeArmor ? 'Rear hit broke armor' : 'Glancing hit'
   }
 
-  function hitFlipper(ball: Ball, flipper: Flipper, rising: boolean) {
-    if (ball.vz <= 0) return
+  function hitFlipper(ball: Ball, flipper: Flipper, angularSpeed: number) {
     const dx = -flipper.side * Math.cos(flipper.angle)
     const dz = -Math.sin(flipper.angle)
     const x = ball.x - flipper.x
@@ -272,14 +303,41 @@ export function createMatch(setup: MatchSetup = {}) {
     const along = Math.max(0, Math.min(batLength, x * dx + z * dz))
     if (Math.hypot(x - along * dx, z - along * dz) > ballRadius + batRadius) return
     ball.bounces = 0
-    if (flipper.down && flipper.held >= 0.15 && ball.vz < 13 && !balls.some(other => other.cradle === flipper.side)) {
-      Object.assign(ball, { x: flipper.side * 1.83, z: 5.05, vx: 0, vz: 0, cradle: flipper.side, cradleTime: 0 })
+    if (angularSpeed > 0) {
+      // Work in the moving face's frame. The tip travels faster and carries the
+      // ball farther around the stroke than a contact nearer the heel.
+      const nx = flipper.side * Math.sin(flipper.angle)
+      const nz = -Math.cos(flipper.angle)
+      const strikeSpeed = Math.min(20, along * angularSpeed)
+      const closing = strikeSpeed - (ball.vx * nx + ball.vz * nz)
+      if (closing <= 0 || x * nx + z * nz <= 0) {
+        // A moving tip can catch an outbound ball after its shot impulse.
+        // Keep the capsule solid throughout the stroke, including its rounded end.
+        reboundFromSurface(ball, flipper.x + along * dx, flipper.z + along * dz, batRadius)
+        return
+      }
+      const normalSpeed = strikeSpeed + 0.8 * closing
+      const tangentSpeed = (ball.vx * dx + ball.vz * dz) * 0.4
+        + normalSpeed * (0.61 - 1.42 * along / batLength)
+      ball.x = flipper.x + along * dx + (batRadius + ballRadius) * nx
+      ball.z = flipper.z + along * dz + (batRadius + ballRadius) * nz
+      ball.vx = normalSpeed * nx + tangentSpeed * dx
+      ball.vz = normalSpeed * nz + tangentSpeed * dz
+      status = 'Tap shot'
+      return
+    }
+    if (flipper.down && flipper.held >= 0.15 && ball.vz > 0 && ball.vz < 13
+      && !balls.some(other => other.cradle === flipper.side)) {
+      // The cradle rests against both the Return guide and the raised bat.
+      const reach = batRadius + ballRadius
+      const pocket = reach * Math.tan((raisedAngle - restAngle) / 2)
+      ball.x = flipper.x + pocket * dx + reach * flipper.side * Math.sin(flipper.angle)
+      ball.z = flipper.z + pocket * dz - reach * Math.cos(flipper.angle)
+      Object.assign(ball, { vx: 0, vz: 0, cradle: flipper.side, cradleTime: 0 })
       status = 'Cradled'
       return
     }
-    shoot(ball, flipper.side, 0.08 + along / batLength * 0.96, rising ? 26 : 9)
-    ball.z -= 0.12
-    if (rising) status = 'Tap shot'
+    reboundFromSurface(ball, flipper.x + along * dx, flipper.z + along * dz, batRadius)
   }
 
   function advance() {
@@ -288,7 +346,7 @@ export function createMatch(setup: MatchSetup = {}) {
       hitStopTicks--
       return
     }
-    const rising = flippers.map(moveFlipper)
+    const angularSpeeds = flippers.map(moveFlipper)
     if (phase === 'relaunch') {
       relaunchTicks--
       if (relaunchTicks === 0) feed(relaunchSide)
@@ -298,22 +356,23 @@ export function createMatch(setup: MatchSetup = {}) {
     const timerRunning = multiballTicks > 0
     if (boss && boss.hp > 0) {
       approachTicks++
-      boss.advance(approachTicks * stepSeconds)
+      const escortsDue = boss.advance(approachTicks * stepSeconds)
       if (boss.approach >= 1) {
         gateHp = 0
         phase = 'lost'
         status = 'Siege Boss breached the Gate'
         return
       }
-      if (approachTicks % (4 / stepSeconds) === 0) wave.reinforce(escortTrio)
+      if (escortsDue) wave.reinforce(escortTrio)
     }
     wave.advance(stepSeconds)
     for (const enemy of wave.active) {
       if (!enemy.target) continue
       const bumper = bumpers.find(b => b.name === enemy.target)!
-      if (Math.hypot(enemy.x - bumper.x, enemy.z - bumper.z) <= 1.2) {
+      if (Math.hypot(enemy.x - bumper.x, enemy.z - bumper.z) <= webCastRange) {
         bumper.jammed = true
         enemy.target = undefined
+        enemy.webCastAt = wave.elapsedSeconds
       }
     }
     for (const ball of balls) {
@@ -329,7 +388,7 @@ export function createMatch(setup: MatchSetup = {}) {
       }
       for (let i = wave.active.length - 1; i >= 0; i--) hitEnemy(ball, wave.active[i]!)
       for (const bumper of bumpers) hitBumper(ball, bumper)
-      flippers.forEach((flipper, i) => hitFlipper(ball, flipper, rising[i]!))
+      flippers.forEach((flipper, i) => hitFlipper(ball, flipper, angularSpeeds[i]!))
     }
     cannons.advance(bumpers)
     for (let i = balls.length - 1; i >= 0; i--) {
@@ -365,7 +424,10 @@ export function createMatch(setup: MatchSetup = {}) {
       shootFromCradle(preview, ball.cradle)
       for (let tick = 1; tick <= 168; tick++) {
         moveBall(preview)
-        if (preview.vz >= 0) break
+        if (preview.vz >= 0 || bumpers.some(bumper =>
+          Math.hypot(preview.x - bumper.x, preview.z - bumper.z) <= ballRadius + bumper.radius)) break
+        const seconds = tick * stepSeconds
+        if (wave.mayIntercept(preview, ballRadius, seconds, stepSeconds) || boss?.mayIntercept(preview, ballRadius, seconds)) break
         if (tick % 4 === 0) dots.push([preview.x, 0.075, preview.z])
       }
     }
@@ -375,6 +437,10 @@ export function createMatch(setup: MatchSetup = {}) {
   return {
     slugs: cannons.slugs, wave, balls, flippers, bumpers, flip, advance, aimDots,
     shards: scrap.shards, capacity,
+    onArmorBreak(listener: (enemy: Readonly<Enemy>) => void) {
+      armorBreakListeners.add(listener)
+      return () => armorBreakListeners.delete(listener)
+    },
     get boss() { return boss },
     get waveNumber() { return waveNumber },
     get armed() { return armed() },

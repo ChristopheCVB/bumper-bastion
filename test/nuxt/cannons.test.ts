@@ -89,12 +89,16 @@ it('a coincident impact fires just once and postpones the next automatic volley 
   Object.assign(match.balls[0]!, crownApproach())
   match.advance()
   expect(match.slugs).toHaveLength(1)
+  const crown = match.bumpers.find(bumper => bumper.name === 'Crown')!
+  expect(crown.volleys).toBe(2)
   match.flip(-1, true)
   Object.assign(match.balls[0]!, { x: -1.87, z: -0.15, vx: 0, vz: 5.4 })
   advance(575)
   expect(match.slugs).toHaveLength(0)
+  expect(crown.volleys).toBe(2)
   match.advance()
   expect(match.slugs).toHaveLength(1)
+  expect(crown.volleys).toBe(3)
 })
 
 it('consecutive Crown rebounds on the same shot ring at a rising pitch', () => {

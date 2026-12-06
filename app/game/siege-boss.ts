@@ -14,19 +14,34 @@ const startZ = -2.95
 const marchSeconds = 46
 const vz = (gateZ - bossRadius - startZ) / marchSeconds
 
+const escortInterval = 4
+const sweepWidth = 0.85
+const sweepRate = 0.8
+const sweepX = (seconds: number) => sweepWidth * Math.sin(seconds * sweepRate)
+const marchZ = (seconds: number) => startZ + vz * seconds
+
 export function createSiegeBoss() {
   const contacts = new WeakSet<Ball>()
   let time = 0
+  let nextEscortAt = escortInterval
   let hp = bossMaxHp
   let lastHit = -Infinity
   return {
     get hp() { return hp },
     get flash() { return Math.max(0, 1 - (time - lastHit) * 3) },
-    get x() { return 0.85 * Math.sin(time * 0.8) },
-    get z() { return startZ + vz * time },
+    get x() { return sweepX(time) },
+    get z() { return marchZ(time) },
     get approach() { return time / marchSeconds },
     advance(activeSeconds: number) {
       time = activeSeconds
+      if (time < nextEscortAt) return false
+      nextEscortAt += escortInterval
+      return true
+    },
+    mayIntercept(ball: { x: number, z: number }, radius: number, seconds: number) {
+      const arrival = time + seconds
+      return hp > 0 && (arrival >= nextEscortAt || arrival >= marchSeconds
+        || Math.hypot(ball.x - sweepX(arrival), ball.z - marchZ(arrival)) <= radius + bossRadius)
     },
     rebound(ball: Ball, radius: number) {
       const dx = ball.x - this.x
@@ -37,7 +52,7 @@ export function createSiegeBoss() {
       if (!hp || distance >= reach || distance === 0) return 0
       const nx = dx / distance
       const nz = dz / distance
-      const vx = 0.68 * Math.cos(time * 0.8)
+      const vx = sweepWidth * sweepRate * Math.cos(time * sweepRate)
       const closing = (vx - ball.vx) * nx + (vz - ball.vz) * nz
       ball.x = this.x + nx * reach
       ball.z = this.z + nz * reach

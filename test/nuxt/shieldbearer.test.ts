@@ -40,8 +40,8 @@ it.each([
 })
 
 it.each([
-  { group: 3, side: -1, releaseTick: 905, result: 'Shieldbearer crushed' },
-  { group: 7, side: 1, releaseTick: 4145, result: 'Rear hit broke armor' },
+  { group: 3, side: -1, releaseTick: 1026, result: 'Shieldbearer crushed' },
+  { group: 7, side: 1, releaseTick: 4185, result: 'Rear hit broke armor' },
 ] as const)('can bank a cradled ball into the rear of the Wave 2 group $group Shieldbearer', ({ side, releaseTick, result }) => {
   const match = createMatch({ waves: [[{ x: 2, z: 6.9 }], mixedFormation(2, () => 0.25)] })
   match.flip(side, true)
@@ -54,4 +54,22 @@ it.each([
   for (let tick = 0; tick < 600 && match.status !== result; tick++) match.advance()
   expect(match.status).toBe(result)
   expect(match.balls).toHaveLength(1)
+})
+
+it('reports one armor break on the rear contact tick even when the Shieldbearer is crushed', () => {
+  const match = createMatch({
+    balls: [{ x: 0, z: 0.55, vx: 0, vz: -20 }],
+    arrivals: [{ x: 0, z: 0, role: 'Shieldbearer' }],
+  })
+  let tick = 1
+  const breaks: number[] = []
+  match.onArmorBreak(() => breaks.push(tick))
+  match.advance()
+  expect(breaks).toEqual([])
+
+  const ball = match.balls[0]!
+  Object.assign(ball, { x: 0, z: -0.75, vx: 0, vz: 20 })
+  for (tick = 2; tick <= 15; tick++) match.advance()
+  expect(match.wave.defeated).toBe(1)
+  expect(breaks).toEqual([4])
 })

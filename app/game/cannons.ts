@@ -18,7 +18,7 @@ export function bumperCharge(impacts: number) {
 
 export function makeBumper(name: string, x: number, z: number, radius: number) {
   return {
-    name, x, z, radius, jammed: false, impacts: 0, yaw: 0, pulse: 0, nextShot: Infinity,
+    name, x, z, radius, jammed: false, impacts: 0, volleys: 0, yaw: 0, pulse: 0, nextShot: Infinity,
     get tier() { return bumperTier(this.impacts) },
   }
 }
@@ -42,6 +42,7 @@ export function createCannons(wave: ReturnType<typeof createWave>, stepSeconds: 
       }
     }
     if (!target) return
+    bumper.volleys++
     bumper.nextShot = tick + intervalTicks
     bumper.yaw = Math.atan2(target.x - bumper.x, target.z - bumper.z)
     for (const offset of bumper.tier === 3 ? [-0.29, 0, 0.29] : [0]) {

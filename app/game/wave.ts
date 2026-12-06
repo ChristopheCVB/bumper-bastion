@@ -1,10 +1,11 @@
 export const gateZ = 6.9
 export const marchSpeed = 0.6
 export const swarmerRadius = 0.31
+export const webCastRange = 1.2
 type EnemyRole = 'Swarmer' | 'Web-Sapper' | 'Shieldbearer'
 type CannonLane = 'West' | 'East'
 export type Arrival = { x: number, z: number, arrives?: number, role?: EnemyRole, target?: CannonLane }
-export type Enemy = { id: number, x: number, z: number, hp: number, vx: number, vz: number, role: EnemyRole, armored: boolean, target?: CannonLane }
+export type Enemy = { id: number, x: number, z: number, hp: number, vx: number, vz: number, role: EnemyRole, armored: boolean, target?: CannonLane, webCastAt?: number }
 
 const openingRoutes = [
   { x: 0, z: -3.3 }, { x: 0, z: -4.1 }, { x: 0, z: -4.9 },
@@ -56,6 +57,21 @@ export function createWave(arrivals: Arrival[] = formation, onDefeat?: (enemy: E
     }
   }
 
+  function mayIntercept(ball: { x: number, z: number }, radius: number, seconds: number, stepSeconds: number) {
+    const reach = radius + swarmerRadius
+    // Knockback decays every tick, so its current speed bounds its remaining travel.
+    if (active.some(enemy => Math.hypot(ball.x - enemy.x, ball.z - enemy.z - marchSpeed * seconds)
+      <= reach + Math.hypot(enemy.vx, enemy.vz) * seconds)) return true
+    for (const enemy of pending) {
+      const age = time + seconds - enemy.arrives
+      if (age < -1e-9) break
+      // An arrival marches on its first active tick, including a partial-tick scheduling offset.
+      if (Math.hypot(ball.x - enemy.x, ball.z - enemy.z - marchSpeed * age)
+        <= reach + marchSpeed * stepSeconds) return true
+    }
+    return false
+  }
+
   function damage(enemy: Enemy, amount: number) {
     enemy.hp -= amount
     if (enemy.hp > 0) return false
@@ -76,7 +92,7 @@ export function createWave(arrivals: Arrival[] = formation, onDefeat?: (enemy: E
   }
 
   return {
-    active, advance, damage, reachGate, start, reinforce,
+    active, advance, damage, reachGate, start, reinforce, mayIntercept,
     get elapsedSeconds() { return time },
     get total() { return total },
     get defeated() { return defeated },
