@@ -12,6 +12,7 @@
   },
   "packageManager": "pnpm@12.26.0",
   "scripts": {
+    "prototype:models": "vite app/prototype/fortress --config app/prototype/fortress/vite.config.mjs --host 127.0.0.1 --port 4173 --strictPort",
     "dev": "nuxt dev",
     "lint": "eslint .",
     "typecheck": "nuxt typecheck",

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111b19">
+  <title>Fortress model room · Bumper Bastion</title>
+  <link rel="stylesheet" href="./room.css">
+</head>
+<body>
+  <header>
+    <div><p class="brand">Bumper Bastion</p><h1>Fortress model room</h1></div>
+    <button id="review">Review picks <span id="count">0</span></button>
+  </header>
+  <main>
+    <nav aria-label="Model roles"><h2>Role</h2><div id="roles"></div></nav>
+    <section class="workbench" aria-label="Model comparison">
+      <div class="scene">
+        <div class="toolbar"><h2 id="role-name">Models</h2><div>
+          <button id="focus" aria-pressed="false">Inspect one</button>
+          <button id="angle" aria-pressed="false">Table angle</button>
+        </div></div>
+        <div id="stage"><div id="markers"></div></div>
+        <div class="footnote"><span id="load-status" role="status">Loading catalog…</span><span>Drag to orbit · Scroll to zoom</span></div>
+      </div>
+      <div class="details">
+        <div id="options" aria-label="Candidate models"></div>
+        <div class="headline"><div><h2 id="model-name"></h2><p id="byline"></p></div><div class="pick-actions"><label id="tier-control" hidden>Cannon tier <select id="tier"><option value="1">Tier 1</option><option value="2">Tier 2</option><option value="3">Tier 3</option></select></label><button id="pick" disabled>Choose model</button></div></div>
+        <p id="notes"></p><div id="clips"></div>
+      </div>
+    </section>
+  </main>
+  <dialog id="shortlist">
+    <div class="dialog-heading"><h2>Your picks</h2><button id="close" aria-label="Close picks">Close</button></div>
+    <p>Copy your picks into the chat to use them in the spec.</p>
+    <textarea id="selection" readonly aria-label="Selected models"></textarea>
+    <button id="copy">Copy picks</button><span id="copy-status" role="status"></span>
+  </dialog>
+  <script type="module" src="./room.js"></script>
+</body>
+</html>

@@ -1,0 +1,62 @@
+[
+  {
+    "id": "bumper-bouncer",
+    "name": "Rubber-ring Bumper",
+    "role": "Bumper",
+    "file": "bumper-bouncer.glb",
+    "creator": "Grab3D",
+    "license": "CC0 1.0",
+    "source": "https://grab3d.com/models/props/bumper-bouncer/",
+    "notes": "Pinball dome and separate pink rubber ring. The ring can pulse on impact. The star cap would need a flat mounting point for armed tiers."
+  },
+  {
+    "id": "tower-round-base",
+    "name": "Fortress Bumper base",
+    "role": "Bumper",
+    "file": "tower/tower-round-base.glb",
+    "creator": "Kenney",
+    "license": "CC0 1.0",
+    "source": "https://kenney.nl/assets/tower-defense-kit",
+    "notes": "Low stone cap and terracotta plinth. Add a round contact band for the rebound and leave the top open for a Cannon."
+  },
+  {
+    "id": "pirate-cannon",
+    "name": "Pirate carriage Cannon",
+    "role": "Cannon",
+    "file": "pirate/cannon.glb",
+    "creator": "Kenney",
+    "license": "CC0 1.0",
+    "source": "https://kenney.nl/assets/pirate-kit",
+    "notes": "Slender single muzzle in a low wooden carriage. A Tier 1 option for a fortress silhouette."
+  },
+  {
+    "id": "weapon-cannon",
+    "name": "Tower Cannon",
+    "role": "Cannon",
+    "file": "tower/weapon-cannon.glb",
+    "creator": "Kenney",
+    "license": "CC0 1.0",
+    "source": "https://kenney.nl/assets/tower-defense-kit",
+    "notes": "Chunky single muzzle in an orange swivel mount. The barrel is a separate mesh suitable for a Tier 2 upgrade."
+  },
+  {
+    "id": "weapon-turret",
+    "name": "Armored turret",
+    "role": "Cannon",
+    "file": "tower/weapon-turret.glb",
+    "creator": "Kenney",
+    "license": "CC0 1.0",
+    "source": "https://kenney.nl/assets/tower-defense-kit",
+    "notes": "Box-shaped armored head with a short muzzle. An alternate direction for the heavier Tier 2 silhouette."
+  },
+  {
+    "id": "weapon-cannon-spread",
+    "name": "Three-way Cannon",
+    "role": "Cannon",
+    "file": "tower/weapon-cannon-spread.glb",
+    "creator": "Kenney (adapted for Bumper Bastion)",
+    "license": "CC0 1.0",
+    "source": "https://kenney.nl/assets/tower-defense-kit",
+    "notes": "Gallery variant of the Tower Cannon. Three instances of the barrel share one mount. The outer barrels angle outward to match the Tier 3 spread."
+  }
+]

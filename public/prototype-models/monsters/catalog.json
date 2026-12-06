@@ -1,0 +1,86 @@
+[
+  {
+    "id": "armabee",
+    "name": "Armabee",
+    "role": "Swarmer",
+    "file": "armabee.glb",
+    "creator": "Quaternius",
+    "license": "CC0 1.0",
+    "source": "https://poly.pizza/m/42djT5zJnx",
+    "notes": "A striped flying Swarmer. Fast_Flying and Headbutt give it a quick arrival and a readable strike."
+  },
+  {
+    "id": "green-blob",
+    "name": "Green Blob",
+    "role": "Swarmer",
+    "file": "green-blob.glb",
+    "creator": "Quaternius",
+    "license": "CC0 1.0",
+    "source": "https://poly.pizza/m/y4kJh8EeYS",
+    "notes": "A compact, one-eyed ground Swarmer. Try its Jump and Bite_Front clips at the same footprint as Armabee."
+  },
+  {
+    "id": "spider",
+    "name": "Spider",
+    "role": "Web-Sapper",
+    "file": "spider.glb",
+    "creator": "Quaternius",
+    "license": "CC0 1.0",
+    "source": "https://poly.pizza/m/yRYJiAJyiM",
+    "notes": "A grounded spider with a dedicated Spider_Attack clip. Test whether the thin legs survive at table scale."
+  },
+  {
+    "id": "squidle",
+    "name": "Squidle",
+    "role": "Web-Sapper",
+    "file": "squidle.glb",
+    "creator": "Quaternius",
+    "license": "CC0 1.0",
+    "source": "https://poly.pizza/m/54QyRcsogk",
+    "notes": "A winged, tentacled caster. Headbutt can cue a tether to the jammed Bumper."
+  },
+  {
+    "id": "orc-heater",
+    "name": "Orc with heater shield",
+    "role": "Shieldbearer",
+    "file": "orc-heater.glb",
+    "creator": "Quaternius",
+    "license": "CC0 1.0",
+    "source": "https://poly.pizza/m/5vO2YJsPEf",
+    "notes": "Gallery adaptation with a second Quaternius mesh, Heater Shield, mounted in front of the Orc. Walk, HitReact and Weapon clips are present.",
+    "additionalSource": {
+      "name": "Heater Shield",
+      "url": "https://poly.pizza/m/xoHSnOjsBG"
+    }
+  },
+  {
+    "id": "crab",
+    "name": "Crab Enemy",
+    "role": "Shieldbearer",
+    "file": "crab.glb",
+    "creator": "Quaternius",
+    "license": "CC0 1.0",
+    "source": "https://poly.pizza/m/Gs3yfsV5lB",
+    "notes": "A compact creature with paired claws and a shell. A breakable front plate would make its armored side clearer."
+  },
+  {
+    "id": "yeti",
+    "name": "Yeti",
+    "role": "Siege Boss",
+    "file": "yeti.glb",
+    "creator": "Quaternius",
+    "license": "CC0 1.0",
+    "source": "https://poly.pizza/m/ceRHrn8HHE",
+    "notes": "A grounded boss with a broad head and heavy arms. Punch and HitReact can cue a lunge and a rebound."
+  },
+  {
+    "id": "dragon-evolved",
+    "name": "Dragon Evolved",
+    "role": "Siege Boss",
+    "file": "dragon-evolved.glb",
+    "creator": "Quaternius",
+    "license": "CC0 1.0",
+    "source": "https://poly.pizza/m/LlwD0QNUPj",
+    "notes": "A winged boss with a long silhouette. Headbutt and HitReact suit a charge, with the rebound ring centered under the body."
+  }
+]

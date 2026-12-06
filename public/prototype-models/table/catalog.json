@@ -1,0 +1,42 @@
+[
+  {
+    "id": "kenney-pinball",
+    "name": "Mini Arcade pinball",
+    "role": "Table",
+    "file": "kenney-pinball.glb",
+    "creator": "Kenney · additional credits: Fleur Keijsers and Guus Vermeulen",
+    "license": "CC0 1.0",
+    "source": "https://opengameart.org/content/mini-arcade",
+    "notes": "592 triangles. Compact cabinet with a separate glass cover. The two flippers are islands in the main mesh and need their own pivots."
+  },
+  {
+    "id": "innerscene-pinball",
+    "name": "Generic pinball machine",
+    "role": "Table",
+    "file": "innerscene-pinball.glb",
+    "creator": "Innerscene",
+    "license": "CC0 1.0",
+    "source": "https://www.innerscene.com/tools/library/3d-parts/pinball-machine-generic-no-artwork-21d1cffe",
+    "notes": "2,756 triangles. The playfield, glass and cabinet use separate material groups. Chrome rails and flippers can be extracted from those groups."
+  },
+  {
+    "id": "kenney-wood-gate",
+    "name": "Stone arch and banded gate",
+    "role": "Bastion Gate",
+    "file": "wood-gate.glb",
+    "creator": "Kenney",
+    "license": "CC0 1.0",
+    "source": "https://opengameart.org/content/castle-kit",
+    "notes": "338 triangles. The narrow stone frame and solid banded door are separate pieces. Preview assembly from the Castle Kit."
+  },
+  {
+    "id": "kenney-portcullis",
+    "name": "Stone doorway and portcullis",
+    "role": "Bastion Gate",
+    "file": "portcullis.glb",
+    "creator": "Kenney",
+    "license": "CC0 1.0",
+    "source": "https://opengameart.org/content/castle-kit",
+    "notes": "690 triangles. A gray metal grille leaves gaps through the doorway. Preview assembly from the Castle Kit."
+  }
+]
