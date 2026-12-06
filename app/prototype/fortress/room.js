@@ -23,11 +23,11 @@ let composition = null, compositionMesh = null, raised = false
 let assemblySelections = {}
 const compositionMarkers = []
 const confirmedPicks = {
+  Playfield: 'dungeon-paving', Rail: 'stone-parapet', Corner: 'square-watchpost', Flipper: 'arcade-paddle',
   'Bastion Gate': 'kenney-portcullis', Bumper: 'tower-round-base',
   'Cannon Tier 1': 'weapon-cannon', 'Cannon Tier 2': 'weapon-turret', 'Cannon Tier 3': 'weapon-cannon-spread',
   Swarmer: 'green-blob', 'Web-Sapper': 'spider', Shieldbearer: 'orc-heater', 'Siege Boss': 'yeti',
 }
-const defaults = { ...confirmedPicks, Playfield: 'courtyard-turf', Rail: 'stone-parapet', Corner: 'square-watchpost' }
 const camera = new THREE.PerspectiveCamera(36, 1, 0.05, 200)
 const scene = new THREE.Scene()
 scene.background = new THREE.Color(0x263531)
@@ -237,7 +237,7 @@ function selectedParts(mode) {
   return slots.map(slot => {
     const candidates = catalog.filter(m => m.role === (slot.startsWith('Cannon') ? 'Cannon' : slot))
     const model = candidates.find(m => m.id === assemblySelections[slot]) || candidates.find(m => m.id === picks[slot]) ||
-      candidates.find(m => m.id === defaults[slot]) || candidates[0]
+      candidates.find(m => m.id === confirmedPicks[slot]) || candidates[0]
     return { slot, candidates, model }
   }).filter(part => part.model)
 }
@@ -394,10 +394,10 @@ async function start() {
   if (!catalog.length) throw new Error('The model catalog is unavailable. Reload to try again.')
   // Seed the confirmed shortlist once. Subsequent local changes remain editable.
   try {
-    if (!localStorage.getItem('fortress-confirmed-picks-v1')) {
+    if (!localStorage.getItem('fortress-confirmed-picks-v2')) {
       picks = { ...confirmedPicks, ...picks }
       storePicks()
-      localStorage.setItem('fortress-confirmed-picks-v1', 'true')
+      localStorage.setItem('fortress-confirmed-picks-v2', 'true')
     }
   } catch { picks = { ...confirmedPicks, ...picks } }
   for (const key of Object.keys(picks)) {
