@@ -120,6 +120,7 @@ export type MatchSetup = {
 }
 
 export function createMatch(setup: MatchSetup = {}) {
+  const armorBreakListeners = new Set<(enemy: Readonly<Enemy>) => void>()
   const capacity = setup.capacity ?? meterCapacity
   const scrap = createScrap(capacity)
   const arrivals = setup.arrivals ?? setup.swarmers
@@ -275,6 +276,9 @@ export function createMatch(setup: MatchSetup = {}) {
     }
     const brokeArmor = enemy.armored
     enemy.armored = false
+    if (brokeArmor) {
+      for (const listener of armorBreakListeners) listener(enemy)
+    }
     if (wave.damage(enemy, closing / 12)) {
       ball.vx *= 0.95
       ball.vz *= 0.95
@@ -432,6 +436,10 @@ export function createMatch(setup: MatchSetup = {}) {
   return {
     slugs: cannons.slugs, wave, balls, flippers, bumpers, flip, advance, aimDots,
     shards: scrap.shards, capacity,
+    onArmorBreak(listener: (enemy: Readonly<Enemy>) => void) {
+      armorBreakListeners.add(listener)
+      return () => armorBreakListeners.delete(listener)
+    },
     get boss() { return boss },
     get waveNumber() { return waveNumber },
     get armed() { return armed() },

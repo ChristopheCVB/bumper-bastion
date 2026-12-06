@@ -17,7 +17,7 @@ All 13 models and their source textures are distributed under [Creative Commons 
 | [Three-way Cannon](cannon/tower/weapon-cannon-spread.glb) | [Kenney · Tower Defense Kit](https://kenney.nl/assets/tower-defense-kit) | Added two barrels angled outwards from the central barrel. |
 | [Green Blob](monsters/green-blob.glb) | [Quaternius · Green Blob](https://poly.pizza/m/y4kJh8EeYS) | Repaired the rig for playback in Three.js. |
 | [Spider](monsters/spider.glb) | [Quaternius · Spider](https://poly.pizza/m/yRYJiAJyiM) | Retained the animated character. |
-| [Orc with heater shield](monsters/orc-heater.glb) | [Quaternius · Orc](https://poly.pizza/m/5vO2YJsPEf) and [Heater Shield](https://poly.pizza/m/xoHSnOjsBG) | Attached the separately modeled shield to the Orc. |
+| [Orc with heater shield](monsters/orc-heater.glb) | [Quaternius · Orc](https://poly.pizza/m/5vO2YJsPEf) and [Heater Shield](https://poly.pizza/m/xoHSnOjsBG) | Attached the separate heater shield to the Orc’s torso. The game colors its wooden panels blue and detaches it on an armor break. |
 | [Yeti](monsters/yeti.glb) | [Quaternius · Yeti](https://poly.pizza/m/ceRHrn8HHE) | Retained the animated character. |
 
 The Bumper and Cannon meshes share the [Tower Defense color map](cannon/tower/Textures/colormap.png). The other GLBs carry their own materials.

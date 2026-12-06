@@ -8,6 +8,8 @@ import { bossRadius } from '~/game/siege-boss'
 import { swarmerRadius } from '~/game/wave'
 
 const props = defineProps<{ game: Match, frame: number }>()
+const orc = shallowRef<FortressModel>()
+onMounted(async () => { orc.value = await loadFortressModel('orc') })
 const greenBlob = shallowRef<FortressModel>()
 onMounted(async () => { greenBlob.value = await loadFortressModel('greenBlob') })
 const fortress = shallowRef<Awaited<ReturnType<typeof buildFortressTable>>>()
@@ -209,11 +211,12 @@ onBeforeUnmount(() => faceplates.value.forEach(texture => texture.dispose()))
     </TresMesh>
   </TresGroup>
 
+  <FortressShieldbearers v-if="orc" :model="orc" :game="game" :frame="frame" />
   <template v-for="enemy in game.wave.active" :key="'enemy' + enemy.id">
     <TresGroup v-if="enemy.role === 'Swarmer' && greenBlob" :position="[enemy.x, 0.025, enemy.z]">
       <FortressSwarmer :model="greenBlob" :enemy-id="enemy.id" :elapsed="game.wave.elapsedSeconds" />
     </TresGroup>
-    <TresGroup v-else :position="[enemy.x, 0.2, enemy.z]">
+    <TresGroup v-else-if="enemy.role !== 'Shieldbearer' || !orc" :position="[enemy.x, 0.2, enemy.z]">
       <TresMesh v-if="enemy.role === 'Web-Sapper'" :position="[0, 0.11, 0]">
         <TresOctahedronGeometry :args="[0.4]" />
         <TresMeshStandardMaterial color="#d079f8" emissive="#9824bc" :emissive-intensity="0.5" />

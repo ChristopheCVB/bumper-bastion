@@ -55,3 +55,21 @@ it.each([
   expect(match.status).toBe(result)
   expect(match.balls).toHaveLength(1)
 })
+
+it('reports one armor break on the rear contact tick even when the Shieldbearer is crushed', () => {
+  const match = createMatch({
+    balls: [{ x: 0, z: 0.55, vx: 0, vz: -20 }],
+    arrivals: [{ x: 0, z: 0, role: 'Shieldbearer' }],
+  })
+  let tick = 1
+  const breaks: number[] = []
+  match.onArmorBreak(() => breaks.push(tick))
+  match.advance()
+  expect(breaks).toEqual([])
+
+  const ball = match.balls[0]!
+  Object.assign(ball, { x: 0, z: -0.75, vx: 0, vz: 20 })
+  for (tick = 2; tick <= 15; tick++) match.advance()
+  expect(match.wave.defeated).toBe(1)
+  expect(breaks).toEqual([4])
+})
