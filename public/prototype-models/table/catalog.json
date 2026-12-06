@@ -1,25 +1,5 @@
 [
   {
-    "id": "kenney-pinball",
-    "name": "Mini Arcade pinball",
-    "role": "Table",
-    "file": "kenney-pinball.glb",
-    "creator": "Kenney · additional credits: Fleur Keijsers and Guus Vermeulen",
-    "license": "CC0 1.0",
-    "source": "https://opengameart.org/content/mini-arcade",
-    "notes": "592 triangles. Compact cabinet with a separate glass cover. The two flippers are islands in the main mesh and need their own pivots."
-  },
-  {
-    "id": "innerscene-pinball",
-    "name": "Generic pinball machine",
-    "role": "Table",
-    "file": "innerscene-pinball.glb",
-    "creator": "Innerscene",
-    "license": "CC0 1.0",
-    "source": "https://www.innerscene.com/tools/library/3d-parts/pinball-machine-generic-no-artwork-21d1cffe",
-    "notes": "2,756 triangles. The playfield, glass and cabinet use separate material groups. Chrome rails and flippers can be extracted from those groups."
-  },
-  {
     "id": "kenney-wood-gate",
     "name": "Stone arch and banded gate",
     "role": "Bastion Gate",

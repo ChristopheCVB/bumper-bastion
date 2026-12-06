@@ -1,0 +1,82 @@
+[
+  {
+    "id": "stone-parapet",
+    "name": "Stone parapet",
+    "role": "Rail",
+    "file": "stone-parapet.glb",
+    "creator": "Kenney",
+    "license": "CC0 1.0",
+    "source": "https://kenney.nl/assets/castle-kit",
+    "notes": "A low crenellated wall with a solid stone face. Repeat the one-unit segment along local X."
+  },
+  {
+    "id": "timber-rail",
+    "name": "Timber gallery rail",
+    "role": "Rail",
+    "file": "timber-rail.glb",
+    "creator": "Kenney",
+    "license": "CC0 1.0",
+    "source": "https://kenney.nl/assets/castle-kit",
+    "notes": "A timber walkway and fence line the stone wall. Repeat the one-unit segment along local X."
+  },
+  {
+    "id": "square-watchpost",
+    "name": "Square watchpost",
+    "role": "Corner",
+    "file": "square-watchpost.glb",
+    "creator": "Kenney",
+    "license": "CC0 1.0",
+    "source": "https://kenney.nl/assets/castle-kit",
+    "notes": "Square masonry post with a raised stone rim."
+  },
+  {
+    "id": "round-watchpost",
+    "name": "Round watchpost",
+    "role": "Corner",
+    "file": "round-watchpost.glb",
+    "creator": "Kenney",
+    "license": "CC0 1.0",
+    "source": "https://kenney.nl/assets/castle-kit",
+    "notes": "Round tower base capped with a separate ring of battlements."
+  },
+  {
+    "id": "arcade-paddle",
+    "name": "Arcade paddle",
+    "role": "Flipper",
+    "file": "arcade-paddle.glb",
+    "creator": "Kenney · additional credits: Fleur Keijsers and Guus Vermeulen",
+    "license": "CC0 1.0",
+    "source": "https://kenney.nl/assets/mini-arcade",
+    "notes": "Faceted paddle with a rounded heel and a tapered nose. Extracted from Mini Arcade. Heel pivot at the origin, tip center at X = 1.94."
+  },
+  {
+    "id": "ivory-wedge",
+    "name": "Ivory wedge",
+    "role": "Flipper",
+    "file": "ivory-wedge.glb",
+    "creator": "Innerscene",
+    "license": "CC0 1.0",
+    "source": "https://www.innerscene.com/tools/library/3d-parts/pinball-machine-generic-no-artwork-21d1cffe",
+    "notes": "Straight-cut white flipper with a four-sided plan. Extracted and pivoted at its wider end. Heel pivot at the origin, tip center at X = 1.94."
+  },
+  {
+    "id": "courtyard-turf",
+    "name": "Courtyard turf",
+    "role": "Playfield",
+    "file": "courtyard-turf.glb",
+    "creator": "Kenney",
+    "license": "CC0 1.0",
+    "source": "https://kenney.nl/assets/castle-kit",
+    "notes": "Flat green ground tile from the Castle Kit. Repeat the one-unit square across the deck."
+  },
+  {
+    "id": "dungeon-paving",
+    "name": "Dungeon paving",
+    "role": "Playfield",
+    "file": "dungeon-paving.glb",
+    "creator": "Kenney",
+    "license": "CC0 1.0",
+    "source": "https://kenney.nl/assets/modular-dungeon-kit",
+    "notes": "Stone details from the Modular Dungeon Kit baked into a flat, repeating one-unit tile."
+  }
+]
